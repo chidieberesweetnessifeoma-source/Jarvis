@@ -1,7 +1,7 @@
 import { useState, type FormEvent } from 'react';
 import { fromInput, toInput } from '../lib/format';
 
-export type Field = { name: string; label: string; type?: 'text' | 'area' | 'time' | 'tags' | 'select'; options?: [string, string][]; required?: boolean };
+export type Field = { name: string; label: string; type?: 'text' | 'area' | 'time' | 'clock' | 'number' | 'tags' | 'select'; options?: [string, string][]; required?: boolean };
 
 /** One form for creating and editing records. Returns cleaned values to onSave. */
 export default function Editor({ fields, initial = {}, submit, onSave, onCancel }: {
@@ -16,7 +16,7 @@ export default function Editor({ fields, initial = {}, submit, onSave, onCancel 
     for (const f of fields) {
       const raw = String(data.get(f.name) ?? '').trim();
       if (f.required && !raw) return setProblem(`${f.label} is required.`);
-      values[f.name] = f.type === 'time' ? fromInput(raw) : f.type === 'tags' ? raw.split(',').map((s) => s.trim()).filter(Boolean) : raw || (f.type === 'area' ? '' : null);
+      values[f.name] = f.type === 'time' ? fromInput(raw) : f.type === 'tags' ? raw.split(',').map((s) => s.trim()).filter(Boolean) : f.type === 'number' ? (raw ? Number(raw) : null) : raw || (f.type === 'area' ? '' : null);
     }
     setBusy(true); setProblem('');
     const ok = await onSave(values);
@@ -26,12 +26,12 @@ export default function Editor({ fields, initial = {}, submit, onSave, onCancel 
   return (
     <form className="editor" onSubmit={send}>
       {fields.map((f) => {
-        const value = f.type === 'time' ? toInput(initial[f.name]) : f.type === 'tags' ? (initial[f.name] ?? []).join(', ') : initial[f.name] ?? undefined;
+        const value = f.type === 'time' ? toInput(initial[f.name]) : f.type === 'tags' ? (initial[f.name] ?? []).join(', ') : f.type === 'clock' ? initial[f.name]?.slice(0, 5) : initial[f.name] ?? undefined;
         return (
           <label key={f.name} className={f.type === 'area' ? 'wide' : ''}>{f.label}
             {f.type === 'area' ? <textarea name={f.name} rows={6} maxLength={20000} defaultValue={value} />
               : f.type === 'select' ? <select name={f.name} defaultValue={value ?? f.options![0][0]}>{f.options!.map(([v, l]) => <option key={v} value={v}>{l}</option>)}</select>
-              : <input name={f.name} type={f.type === 'time' ? 'datetime-local' : 'text'} maxLength={200} required={f.required} defaultValue={value} />}
+              : <input name={f.name} type={f.type === 'time' ? 'datetime-local' : f.type === 'clock' ? 'time' : f.type === 'number' ? 'number' : 'text'} step={f.type === 'number' ? 'any' : undefined} min={f.type === 'number' ? 0 : undefined} maxLength={200} required={f.required} defaultValue={value} />}
           </label>);
       })}
       <div className="row wide">

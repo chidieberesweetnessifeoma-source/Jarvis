@@ -15,6 +15,8 @@ beforeAll(async () => {
     if (url.startsWith(base)) return real(input, init);
     if (url.includes('generativelanguage')) { sent.push(JSON.parse(init.body)); const r = gemini.shift(); return r.status ? json({}, r.status) : json(r); }
     if (url.includes('/auth/v1/user')) return json({ id: 'u1', user_metadata: {} });
+    if (url.includes('/storage/v1/object')) return new Response('Contract law notes');
+    if (url.includes('/rest/v1/uploaded_files')) return json([{ name: 'n.txt', storage_path: 'u1/n.txt', mime_type: url.includes('doc1') ? 'application/msword' : 'text/plain', size_bytes: 9 }]);
     if (init.method === 'POST') writes.push(url.split('/rest/v1/')[1].split('?')[0]);
     if (url.includes('/conversations')) return json({ id: 'c1' }, 201);
     return init.method === 'POST' ? new Response(null, { status: 201 }) : json([]);
@@ -58,4 +60,13 @@ test('voice token locks the setup and never exposes the API key', async () => {
 test('voice tool calls run as the signed-in user', async () => {
   const res = await fetch(`${base}/api/tool`, { method: 'POST', headers: { 'content-type': 'application/json', authorization: 'Bearer t' }, body: JSON.stringify({ name: 'add_task', args: { title: 'Call' } }) });
   expect((await res.json() as any).actions).toEqual(['Task saved: Call']);
+});
+
+test('file study reads the stored file and refuses types it cannot read', async () => {
+  const study = (id: string) => fetch(`${base}/api/file-study`, { method: 'POST', headers: { 'content-type': 'application/json', authorization: 'Bearer t' }, body: JSON.stringify({ id, task: 'summary' }) });
+  gemini = [say({ text: 'Short summary.' })];
+  expect(await (await study('f1')).json()).toEqual({ text: 'Short summary.' });
+  expect(sent[0].contents[0].parts[0].text).toBe('Contract law notes');
+  expect(sent[0].tools).toBeUndefined();
+  expect((await study('doc1')).status).toBe(415);
 });

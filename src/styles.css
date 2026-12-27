@@ -57,3 +57,4 @@ textarea { font:inherit; font-size:16px; color:var(--text); background:var(--bg)
 .cal button { flex-direction:column; gap:0; padding:4px 0; min-height:52px; } .cal .dim { opacity:.45; }
 .tasks li { flex-wrap:wrap; } .nowrap { flex-wrap:nowrap; }
 .notebody { white-space:pre-wrap; overflow-wrap:anywhere; max-height:9em; overflow:auto; }
+.timer { font-size:4rem; margin:0; font-variant-numeric:tabular-nums; color:var(--hi); } .pre { white-space:pre-wrap; overflow-wrap:anywhere; } .voice textarea { width:100%; margin-top:10px; } input[type=number] { max-width:120px; } label.button { cursor:pointer; }

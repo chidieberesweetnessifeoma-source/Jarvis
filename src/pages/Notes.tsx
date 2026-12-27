@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { Pin, Trash2 } from 'lucide-react';
 import { db, type Row } from '../lib/data';
 import { when, type Act } from '../lib/format';
+import Attachments from '../components/Attachments';
 import Editor, { type Field } from '../components/Editor';
 
 export default function Notes({ data, act }: { data: Record<string, Row[]>; act: Act }) {
@@ -42,6 +43,7 @@ export default function Notes({ data, act }: { data: Record<string, Row[]>; act:
         <h2>{n.pinned && '📌 '}{n.title}</h2>
         <p className="notebody">{n.body}</p>
         <small>{when(n.created_at)}{n.tags?.length ? ` · ${n.tags.map((t: string) => `#${t}`).join(' ')}` : ''}</small>
+        <Attachments files={data.uploaded_files ?? []} link={{ note_id: n.id }} act={act} />
         <div className="row">
           <button onClick={() => { setEditing(n); scrollTo({ top: 0, behavior: 'smooth' }); }}>Edit</button>
           <button aria-pressed={!!n.pinned} onClick={() => act(() => db.update('notes', n.id, { pinned: !n.pinned }))}><Pin size={16} />{n.pinned ? 'Unpin' : 'Pin'}</button>

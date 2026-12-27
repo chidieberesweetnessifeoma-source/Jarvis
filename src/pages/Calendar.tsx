@@ -16,11 +16,12 @@ export default function Calendar({ data, act }: { data: Record<string, Row[]>; a
   const [day, setDay] = useState(new Date());
   const [editing, setEditing] = useState<Row | null>(null);
   const { calendar_events: events = [], tasks = [], reminders = [] } = data;
+  const school = { classes: data.timetable_events, assignments: data.assignments, exams: data.examinations };
 
   const first = view === 'month' ? monday(new Date(day.getFullYear(), day.getMonth(), 1)) : view === 'week' ? monday(day) : day;
   const days = Array.from({ length: view === 'month' ? 42 : view === 'week' ? 7 : 1 }, (_, i) => addDays(first, i));
   const move = (n: number) => setDay(view === 'month' ? new Date(day.getFullYear(), day.getMonth() + n, 1) : addDays(day, n * (view === 'week' ? 7 : 1)));
-  const agenda = agendaFor(day, events, tasks, reminders);
+  const agenda = agendaFor(day, events, tasks, reminders, school);
   const save = (v: Record<string, any>) => (v.ends_at && v.ends_at < v.starts_at ? Promise.resolve('The end must be after the start.')
     : act(() => (editing ? db.update('calendar_events', editing.id, v) : db.insert('calendar_events', v))).then((ok) => { if (ok) setEditing(null); return ok; }));
   const noon = new Date(day.getFullYear(), day.getMonth(), day.getDate(), 12).toISOString();
@@ -34,7 +35,7 @@ export default function Calendar({ data, act }: { data: Record<string, Row[]>; a
       </div>
       {view !== 'day' && <div className="card cal">
         {['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'].map((d) => <small key={d}>{d}</small>)}
-        {days.map((d) => { const n = agendaFor(d, events, tasks, reminders).length; const on = d.toDateString() === day.toDateString(); return (
+        {days.map((d) => { const n = agendaFor(d, events, tasks, reminders, school).length; const on = d.toDateString() === day.toDateString(); return (
           <button key={d.toISOString()} className={`${on ? 'primary' : ''} ${view === 'month' && d.getMonth() !== day.getMonth() ? 'dim' : ''}`} aria-pressed={on}
             aria-label={`${d.toLocaleDateString()}, ${n} items`} onClick={() => setDay(d)}><span>{d.getDate()}</span><small>{n ? `${n} •` : ' '}</small></button>); })}
       </div>}

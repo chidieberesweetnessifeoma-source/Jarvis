@@ -1,11 +1,9 @@
 import type { SectionId } from '../lib/logic';
 
 const INFO: Partial<Record<SectionId, [number, string, string]>> = {
-  academic: [5, 'Courses, timetable, assignments, exams, Study Mode and GPA.', 'Nothing extra.'],
   finance: [6, 'Income, expenses, budgets and charts.', 'No bank connection needed.'],
   goals: [6, 'Goals, habits and streaks.', 'Nothing extra.'],
   automation: [7, 'Apple Shortcuts workflows with a run history.', 'Shortcuts you approve on your iPad.'],
-  files: [5, 'Upload, organise and summarise documents.', 'Supabase Storage; summaries need the AI brain.'],
   media: [7, 'Playlists and media links.', 'Spotify needs its own sign-in and may need a paid plan.'],
 };
 

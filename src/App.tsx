@@ -13,6 +13,8 @@ import Alerts from './components/Alerts';
 import CalendarPage from './pages/Calendar';
 import Daily from './pages/Daily';
 import Notes from './pages/Notes';
+import Academic from './pages/Academic';
+import Files from './pages/Files';
 import Pending from './pages/Pending';
 import { Security, Settings } from './pages/Settings';
 
@@ -53,7 +55,7 @@ function Shell({ session }: { session: Session | null }) {
   const [health, setHealth] = useState<Health>('checking');
 
   const reload = useCallback(async () => {
-    const tables = ['tasks', 'calendar_events', 'assignments', 'study_sessions', 'personal_goals', 'reminders', 'notes', 'folders'];
+    const tables = ['tasks', 'calendar_events', 'assignments', 'study_sessions', 'personal_goals', 'reminders', 'notes', 'folders', 'courses', 'timetable_events', 'examinations', 'grades', 'uploaded_files'];
     try {
       const rows = await Promise.all(tables.map((t) => db.list(t)));
       setData(Object.fromEntries(tables.map((t, i) => [t, rows[i]])));
@@ -115,6 +117,8 @@ function Shell({ session }: { session: Session | null }) {
           : page === 'tasks' ? <Tasks tasks={data.tasks ?? []} act={act} />
           : page === 'settings' ? <Settings theme={theme} setTheme={setTheme} session={session} health={health} />
           : page === 'chat' ? <Chat health={health} changed={reload} />
+          : page === 'academic' ? <Academic data={data} act={act} />
+          : page === 'files' ? <Files files={data.uploaded_files ?? []} act={act} />
           : page === 'daily' ? <Daily data={data} act={act} />
           : page === 'calendar' ? <CalendarPage data={data} act={act} />
           : page === 'notes' ? <Notes data={data} act={act} />

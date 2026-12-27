@@ -53,12 +53,18 @@ export function briefing(tasks: Row[], events: Row[], now = new Date()) {
 }
 
 /** Events, task deadlines and reminders that fall on one day, in time order. */
-export function agendaFor(day: Date, events: Row[], tasks: Row[], reminders: Row[]) {
+export function agendaFor(day: Date, events: Row[], tasks: Row[], reminders: Row[], school: { classes?: Row[]; assignments?: Row[]; exams?: Row[] } = {}) {
   const on = (s?: string) => !!s && new Date(s).toDateString() === day.toDateString();
   return [
     ...events.filter((e) => on(e.starts_at)).map((row) => ({ row, at: row.starts_at as string, kind: 'Event' })),
     ...tasks.filter((t) => !t.completed_at && on(t.due_at)).map((row) => ({ row, at: row.due_at as string, kind: 'Deadline' })),
     ...reminders.filter((r) => !r.done && on(r.remind_at)).map((row) => ({ row, at: row.remind_at as string, kind: 'Reminder' })),
+    ...(school.assignments ?? []).filter((a) => !a.completed_at && on(a.due_at)).map((row) => ({ row, at: row.due_at as string, kind: 'Assignment' })),
+    ...(school.exams ?? []).filter((x) => on(x.starts_at)).map((row) => ({ row, at: row.starts_at as string, kind: 'Exam' })),
+    ...(school.classes ?? []).filter((c) => c.weekday === day.getDay()).map((row) => {
+      const [h, m] = String(row.start_time).split(':').map(Number);
+      return { row, at: new Date(day.getFullYear(), day.getMonth(), day.getDate(), h, m).toISOString(), kind: 'Class' };
+    }),
   ].sort((a, b) => +new Date(a.at) - +new Date(b.at));
 }
 

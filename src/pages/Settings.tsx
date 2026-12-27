@@ -57,6 +57,12 @@ export function Security({ session }: { session: Session | null }) {
     const question = session ? 'Permanently delete your account and all its data?' : 'Delete all JARVIS data in this browser?';
     if (!confirm(question) || prompt('Type DELETE to confirm') !== 'DELETE') return;
     if (session) {
+      const files = await supabase!.from('uploaded_files').select('storage_path');
+      if (files.error) return setMsg(`Deletion failed: ${files.error.message}`);
+      if (files.data.length) {
+        const removed = await supabase!.storage.from('files').remove(files.data.map((f) => f.storage_path));
+        if (removed.error) return setMsg(`Deletion failed, your files could not be removed: ${removed.error.message}`);
+      }
       const { error } = await supabase!.rpc('delete_own_account');
       if (error) return setMsg(`Deletion failed: ${error.message}`);
       await supabase!.auth.signOut({ scope: 'local' });

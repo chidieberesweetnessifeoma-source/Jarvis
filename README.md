@@ -11,7 +11,8 @@
 | AI chat (Gemini), task actions, history, Memory Centre | Tested with a simulated Gemini and database; not yet with the real ones |
 | Live voice (Phase 3, Gemini Live) | Tested with a simulated voice server; not yet with real Gemini or an iPad |
 | Phase 4: tasks, daily planner, calendar, reminders, notes | Tested in a browser in local mode; new JARVIS actions not yet tried with real Gemini |
-| Phases 5 to 8 | Not built |
+| Phase 5: courses, timetable, assignments, exams, Study Mode, GPA, files | Tested automatically; file storage not yet verified on the live Supabase |
+| Phases 6 to 8 | Not built |
 
 ## Setup stage 1: database (works in Safari on iPad)
 1. Go to supabase.com, sign up, and create a project on the Free plan. Save the database password somewhere safe.
@@ -31,3 +32,6 @@ Finally, open it in Safari on the iPad: Share > Add to Home Screen.
     cp .env.example .env     # fill in the two VITE_ values, or leave blank for local mode
     npm run dev              # then open http://localhost:5173
     npm test                 # runs the automated tests
+
+## File storage setup (once)
+Run `supabase/migrations/0002_files.sql` in Supabase > SQL Editor. It creates a private `files` bucket (10 MB per file) that each user can only access inside their own folder.
