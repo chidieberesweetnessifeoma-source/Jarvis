@@ -1,0 +1,46 @@
+import { afterAll, beforeAll, beforeEach, expect, test } from 'vitest';
+// @ts-ignore plain JavaScript server
+import app from '../server/app.js';
+
+const real = globalThis.fetch;
+let server: any, base: string, gemini: any[], sent: any[], writes: string[];
+const json = (b: unknown, status = 200) => new Response(JSON.stringify(b), { status, headers: { 'content-type': 'application/json' } });
+const say = (part: object) => ({ candidates: [{ content: { role: 'model', parts: [part] } }] });
+
+beforeAll(async () => {
+  Object.assign(process.env, { GEMINI_API_KEY: 'test', VITE_SUPABASE_URL: 'https://db.test', VITE_SUPABASE_PUBLISHABLE_KEY: 'pk' });
+  // Stands in for both Supabase and Gemini.
+  globalThis.fetch = (async (input: any, init: any = {}) => {
+    const url = String(input?.url ?? input);
+    if (url.startsWith(base)) return real(input, init);
+    if (url.includes('generativelanguage')) { sent.push(JSON.parse(init.body)); const r = gemini.shift(); return r.status ? json({}, r.status) : json(r); }
+    if (url.includes('/auth/v1/user')) return json({ id: 'u1', user_metadata: {} });
+    if (init.method === 'POST') writes.push(url.split('/rest/v1/')[1].split('?')[0]);
+    if (url.includes('/conversations')) return json({ id: 'c1' }, 201);
+    return init.method === 'POST' ? new Response(null, { status: 201 }) : json([]);
+  }) as typeof fetch;
+  await new Promise<void>((done) => { server = app.listen(0, done); });
+  base = `http://127.0.0.1:${server.address().port}`;
+});
+afterAll(() => { globalThis.fetch = real; server.close(); });
+beforeEach(() => { gemini = []; sent = []; writes = []; });
+
+const post = (body: object, auth = 'Bearer t') => fetch(`${base}/api/chat`, { method: 'POST', headers: { 'content-type': 'application/json', authorization: auth }, body: JSON.stringify(body) });
+
+test('signed-out requests never reach Gemini', async () => {
+  expect((await post({ message: 'hi' }, '')).status).toBe(401);
+  expect(sent).toHaveLength(0);
+});
+test('a tool call saves a task, returns the signature, and stores the chat', async () => {
+  gemini = [say({ functionCall: { name: 'add_task', args: { title: 'Read' }, id: 'f1' }, thoughtSignature: 'sig' }), say({ text: 'Saved.' })];
+  const body: any = await (await post({ message: 'add reading' })).json();
+  expect(body).toEqual({ conversationId: 'c1', reply: 'Saved.', actions: ['Task saved: Read'] });
+  expect(sent[1].contents.at(-2).parts[0].thoughtSignature).toBe('sig');
+  expect(writes).toEqual(['tasks', 'conversations', 'messages', 'messages']);
+});
+test('a failure after a save still reports the save', async () => {
+  gemini = [say({ functionCall: { name: 'add_task', args: { title: 'Read' } } }), { status: 429 }];
+  const res = await post({ message: 'add reading' });
+  expect(res.status).toBe(429);
+  expect((await res.json() as any).actions).toEqual(['Task saved: Read']);
+});

@@ -36,7 +36,9 @@ export default function CommandCentre({ data, act, go, name, health }: Props) {
       if (await act(() => db.insert('tasks', { title: c.title }))) { setReply(`Task saved: ${c.title}`); setText(''); }
       return;
     }
-    setReply('The AI brain is not connected yet (Phase 2). For now I understand “add task …” and “open …”.');
+    if (!supabase) return setReply('Chat needs sign-in. Here I understand “add task …” and “open …”.');
+    try { sessionStorage.setItem('jarvis:draft', text.trim()); } catch { /* the box will just be empty */ }
+    go('chat'); // the message is waiting there; you press Send
   }
 
   // Browser dictation only; this is not the live voice conversation of Phase 3.
@@ -75,6 +77,7 @@ export default function CommandCentre({ data, act, go, name, health }: Props) {
 
       <div className="actions">
         <button onClick={() => go('voice')}>Talk to JARVIS</button>
+        <button onClick={() => go('chat')}>Chat with JARVIS</button>
         <button onClick={() => go('academic')}>Start Study Mode</button>
         <button onClick={() => go('tasks')}>Add Task</button>
         <button onClick={() => setBrief(briefing(tasks, events, now))}>Daily Briefing</button>
@@ -102,7 +105,7 @@ export default function CommandCentre({ data, act, go, name, health }: Props) {
         <section className="card"><h2>JARVIS connection status</h2><ul>
           <li>Database: {supabase ? 'Supabase, signed in' : 'Not configured (local mode)'}</li>
           <li>Server: {health === 'checking' ? 'Checking…' : health === 'offline' ? 'Unreachable' : 'Online'}</li>
-          <li>AI chat: Not built yet (Phase 2)</li>
+          <li>AI chat: {typeof health !== 'object' ? 'Unknown' : health.aiKey && supabase ? 'Key configured (Gemini)' : 'Not configured'}</li>
           <li>Live voice: Not built yet (Phase 3)</li>
         </ul></section>
       </div>

@@ -29,9 +29,9 @@ export function Settings({ theme, setTheme, session, health }: { theme: Theme; s
       </section>
       <section className="card"><h2>Connected services</h2><ul>
         <li>Supabase: {supabase ? 'Connected' : 'Not configured'}</li>
-        <li>OpenAI key on server: {typeof health === 'object' ? (health.openaiKey ? 'Present (not used until Phase 2)' : 'Not configured') : health === 'checking' ? 'Checking…' : 'Server unreachable'}</li>
+        <li>Gemini key on server: {typeof health === 'object' ? (health.aiKey ? 'Present' : 'Not configured') : health === 'checking' ? 'Checking…' : 'Server unreachable'}</li>
         <li>Apple Shortcuts, Calendar, Reminders, Spotify, Notion: Not connected</li>
-      </ul><p className="muted">Voice, notification, AI and memory settings appear when those features are built.</p></section>
+      </ul><p className="muted">Memory is controlled in the Memory Centre. Voice and notification settings appear when those features are built.</p></section>
     </div>
   );
 }

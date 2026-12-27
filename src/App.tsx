@@ -6,13 +6,15 @@ import { SECTIONS, type SectionId } from './lib/logic';
 import Auth, { NewPassword } from './pages/Auth';
 import CommandCentre from './pages/CommandCentre';
 import Tasks from './pages/Tasks';
+import Chat from './pages/Chat';
+import Memory from './pages/Memory';
 import Pending from './pages/Pending';
 import { Security, Settings } from './pages/Settings';
 
 const ICONS = { command: LayoutDashboard, chat: MessageSquare, voice: Mic, daily: Activity, academic: GraduationCap, calendar: Calendar,
   tasks: CheckSquare, notes: FileText, finance: Wallet, goals: Target, automation: Zap, files: Folder, media: Music, memory: Brain, settings: Cog, security: Shield };
 export type Theme = 'cyber' | 'quantum' | 'arctic' | 'minimal';
-export type Health = 'checking' | 'offline' | { openaiKey: boolean };
+export type Health = 'checking' | 'offline' | { aiKey: boolean };
 const fromHash = (): SectionId => SECTIONS.find(([id]) => id === location.hash.slice(2))?.[0] ?? 'command';
 const stored = (k: string) => { try { return localStorage.getItem(k); } catch { return null; } };
 
@@ -63,7 +65,7 @@ function Shell({ session }: { session: Session | null }) {
 
   useEffect(() => { reload(); }, [reload]);
   useEffect(() => {
-    fetch('/api/health').then((r) => (r.ok ? r.json() : Promise.reject())).then((j) => setHealth({ openaiKey: !!j.openaiKey })).catch(() => setHealth('offline'));
+    fetch('/api/health').then((r) => (r.ok ? r.json() : Promise.reject())).then((j) => setHealth({ aiKey: !!j.aiKey })).catch(() => setHealth('offline'));
     const onHash = () => { setPage(fromHash()); setMenu(false); };
     addEventListener('hashchange', onHash);
     return () => removeEventListener('hashchange', onHash);
@@ -106,6 +108,8 @@ function Shell({ session }: { session: Session | null }) {
           : page === 'command' ? <CommandCentre data={data} act={act} go={go} name={name} health={health} />
           : page === 'tasks' ? <Tasks tasks={data.tasks ?? []} act={act} />
           : page === 'settings' ? <Settings theme={theme} setTheme={setTheme} session={session} health={health} />
+          : page === 'chat' ? <Chat health={health} changed={reload} />
+          : page === 'memory' ? <Memory userId={session?.user.id} />
           : page === 'security' ? <Security session={session} />
           : <Pending id={page} />}
       </main>

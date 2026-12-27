@@ -39,3 +39,7 @@ small { display:block; color:var(--muted); } .muted { color:var(--muted); } .tag
   nav { display:none; position:fixed; z-index:2; inset:0; width:100%; background:var(--bg); } nav.open { display:block; }
   main { padding:calc(62px + env(safe-area-inset-top)) 14px 30px; } .stats { grid-template-columns:repeat(2,1fr); }
 }
+.chat { max-height:55dvh; overflow-y:auto; display:flex; flex-direction:column; gap:8px; }
+.bubble { margin:0; padding:10px 14px; border-radius:14px; border:1px solid var(--line); max-width:85%; white-space:pre-wrap; overflow-wrap:anywhere; }
+.bubble.user { align-self:flex-end; background:var(--accent); color:#fff; } .bubble:not(.user) { align-self:flex-start; }
+select { max-width:100%; }
