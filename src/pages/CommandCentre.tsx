@@ -106,7 +106,7 @@ export default function CommandCentre({ data, act, go, name, health }: Props) {
           <li>Database: {supabase ? 'Supabase, signed in' : 'Not configured (local mode)'}</li>
           <li>Server: {health === 'checking' ? 'Checking…' : health === 'offline' ? 'Unreachable' : 'Online'}</li>
           <li>AI chat: {typeof health !== 'object' ? 'Unknown' : health.aiKey && supabase ? 'Key configured (Gemini)' : 'Not configured'}</li>
-          <li>Live voice: Not built yet (Phase 3)</li>
+          <li>Live voice: {typeof health !== 'object' ? 'Unknown' : health.aiKey && supabase ? 'Ready to try' : 'Not configured'}</li>
         </ul></section>
       </div>
     </>

@@ -9,7 +9,8 @@
 | Sign-up, sign-in, password reset, account deletion | Implemented, NOT yet tested against a real Supabase project |
 | Home Screen install, Safari on iPadOS, dictation, read aloud | Implemented, NOT yet tested on a real device |
 | AI chat (Gemini), task actions, history, Memory Centre | Tested with a simulated Gemini and database; not yet with the real ones |
-| Live voice (Phase 3) and later phases | Not built |
+| Live voice (Phase 3, Gemini Live) | Tested with a simulated voice server; not yet with real Gemini or an iPad |
+| Later phases | Not built |
 
 ## Setup stage 1: database (works in Safari on iPad)
 1. Go to supabase.com, sign up, and create a project on the Free plan. Save the database password somewhere safe.

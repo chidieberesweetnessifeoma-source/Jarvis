@@ -1,7 +1,6 @@
 import type { SectionId } from '../lib/logic';
 
 const INFO: Partial<Record<SectionId, [number, string, string]>> = {
-  voice: [3, 'Two-way spoken conversation with interruption and live transcript.', 'Gemini Live, within free-tier limits.'],
   daily: [4, 'Daily agenda, routines and evening review.', 'Nothing extra.'],
   academic: [5, 'Courses, timetable, assignments, exams, Study Mode and GPA.', 'Nothing extra.'],
   calendar: [4, 'Day, week and month views with events and reminders.', 'Apple Calendar links come in Phase 7.'],

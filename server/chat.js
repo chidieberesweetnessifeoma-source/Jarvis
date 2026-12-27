@@ -5,7 +5,7 @@ const CATEGORIES = ['Academic', 'Personal', 'Work', 'Projects', 'Finance', 'Othe
 
 // Add capabilities here: a declaration for the model, and a matching function in runTool.
 // Deliberately no delete tools: destructive actions stay in the interface, behind a confirmation.
-const TOOLS = [
+export const TOOLS = [
   { name: 'add_task', description: 'Save a new task for the user.', parameters: { type: 'OBJECT', properties: {
     title: { type: 'STRING' }, category: { type: 'STRING', enum: CATEGORIES },
     due_at: { type: 'STRING', description: 'Deadline as ISO 8601 with UTC offset. Omit if none was given.' } }, required: ['title'] } },
@@ -16,7 +16,7 @@ const TOOLS = [
 
 const must = (r) => { if (r.error) throw new Error(r.error.message); return r.data; };
 
-async function runTool(sb, name, args, ctx) {
+export async function runTool(sb, name, args, ctx) {
   if (name === 'add_task') {
     const title = String(args.title ?? '').trim().slice(0, 200);
     if (!title) return { error: 'A title is required.' };
@@ -46,7 +46,7 @@ async function runTool(sb, name, args, ctx) {
   return { error: 'Unknown tool.' };
 }
 
-function systemPrompt({ offset, name, memories }) {
+export function systemPrompt({ offset, name, memories }) {
   const local = new Date(Date.now() + offsetMinutes(offset) * 60_000);
   return [
     'You are JARVIS, the user\'s personal assistant: calm, warm, concise, occasionally witty. Do not keep repeating your name.',
@@ -79,30 +79,43 @@ async function gemini(system, contents) {
   return content;
 }
 
-export async function chat(req, res) {
+/** Verifies the caller and returns a database client limited to their own rows (Row Level Security). */
+export async function signedIn(req, res) {
   const url = process.env.VITE_SUPABASE_URL, key = process.env.VITE_SUPABASE_PUBLISHABLE_KEY;
-  if (!process.env.GEMINI_API_KEY || !url || !key) return res.status(503).json({ error: 'The AI is not configured on the server yet.' });
+  if (!process.env.GEMINI_API_KEY || !url || !key) return void res.status(503).json({ error: 'The AI is not configured on the server yet.' });
   const token = req.headers.authorization?.match(/^Bearer (.+)$/)?.[1];
-  if (!token) return res.status(401).json({ error: 'Please sign in.' });
+  if (!token) return void res.status(401).json({ error: 'Please sign in.' });
+  const sb = createClient(url, key, { global: { headers: { Authorization: `Bearer ${token}` } }, auth: { persistSession: false, autoRefreshToken: false } });
+  const { data, error } = await sb.auth.getUser(token);
+  if (error || !data.user) return void res.status(401).json({ error: 'Your session expired. Sign in again.' });
+  return { sb, user: data.user };
+}
+
+export async function loadMemory(sb) {
+  const prefs = must(await sb.from('preferences').select('memory_enabled').maybeSingle());
+  const memory = prefs?.memory_enabled ?? true;
+  const memories = memory ? must(await sb.from('saved_memories').select('content').order('created_at', { ascending: false }).limit(50)).map((m) => m.content) : [];
+  return { memory, memories };
+}
+export const cleanOffset = (o) => (/^[+-](0\d|1[0-4]):[0-5]\d$/.test(o) ? o : '+00:00');
+
+export async function chat(req, res) {
+  const who = await signedIn(req, res);
+  if (!who) return;
+  const { sb, user } = who;
   const message = typeof req.body?.message === 'string' ? req.body.message.trim() : '';
   if (!message || message.length > 4000) return res.status(400).json({ error: 'Send a message of 1 to 4000 characters.' });
-  const offset = /^[+-](0\d|1[0-4]):[0-5]\d$/.test(req.body.offset) ? req.body.offset : '+00:00';
+  const offset = cleanOffset(req.body.offset);
 
   const ctx = { actions: [], memory: false };
   let conversationId = typeof req.body.conversationId === 'string' ? req.body.conversationId : null;
   try {
-    // The user's own token is used, so Row Level Security applies to everything below.
-    const sb = createClient(url, key, { global: { headers: { Authorization: `Bearer ${token}` } }, auth: { persistSession: false, autoRefreshToken: false } });
-    const { data: auth, error: authError } = await sb.auth.getUser(token);
-    if (authError || !auth.user) return res.status(401).json({ error: 'Your session expired. Sign in again.' });
-
-    const prefs = must(await sb.from('preferences').select('memory_enabled').maybeSingle());
-    ctx.memory = prefs?.memory_enabled ?? true;
-    const memories = ctx.memory ? must(await sb.from('saved_memories').select('content').order('created_at', { ascending: false }).limit(50)).map((m) => m.content) : [];
+    const { memory, memories } = await loadMemory(sb);
+    ctx.memory = memory;
     const history = conversationId
       ? must(await sb.from('messages').select('role,content').eq('conversation_id', conversationId).order('created_at', { ascending: false }).limit(20)).reverse() : [];
 
-    const system = systemPrompt({ offset, name: auth.user.user_metadata?.display_name, memories });
+    const system = systemPrompt({ offset, name: user.user_metadata?.display_name, memories });
     const contents = [...history.map((m) => ({ role: m.role === 'user' ? 'user' : 'model', parts: [{ text: m.content }] })), { role: 'user', parts: [{ text: message }] }];
 
     let reply = '';

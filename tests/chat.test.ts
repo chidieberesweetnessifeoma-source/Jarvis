@@ -44,3 +44,18 @@ test('a failure after a save still reports the save', async () => {
   expect(res.status).toBe(429);
   expect((await res.json() as any).actions).toEqual(['Task saved: Read']);
 });
+
+test('voice token locks the setup and never exposes the API key', async () => {
+  gemini = [{ name: 'auth_tokens/abc' }];
+  const headers = { 'content-type': 'application/json', authorization: 'Bearer t' };
+  const res = await fetch(`${base}/api/voice-token`, { method: 'POST', headers, body: '{}' });
+  const text = await res.text();
+  expect(JSON.parse(text)).toEqual({ token: 'auth_tokens/abc', model: 'models/gemini-4-live' });
+  expect(sent[0].uses).toBe(1);
+  expect(sent[0].bidiGenerateContentSetup.tools[0].functionDeclarations.every((f: any) => f.behavior === 'NON_BLOCKING')).toBe(true);
+  expect((await fetch(`${base}/api/voice-token`, { method: 'POST' })).status).toBe(401);
+});
+test('voice tool calls run as the signed-in user', async () => {
+  const res = await fetch(`${base}/api/tool`, { method: 'POST', headers: { 'content-type': 'application/json', authorization: 'Bearer t' }, body: JSON.stringify({ name: 'add_task', args: { title: 'Call' } }) });
+  expect((await res.json() as any).actions).toEqual(['Task saved: Call']);
+});

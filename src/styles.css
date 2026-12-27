@@ -43,3 +43,10 @@ small { display:block; color:var(--muted); } .muted { color:var(--muted); } .tag
 .bubble { margin:0; padding:10px 14px; border-radius:14px; border:1px solid var(--line); max-width:85%; white-space:pre-wrap; overflow-wrap:anywhere; }
 .bubble.user { align-self:flex-end; background:var(--accent); color:#fff; } .bubble:not(.user) { align-self:flex-start; }
 select { max-width:100%; }
+.voice { text-align:center; } .center-row { justify-content:center; margin-top:10px; }
+.core { width:170px; height:170px; margin:10px auto; border-radius:50%; border:2px dashed var(--hi); background:radial-gradient(circle,var(--hi) 0 14%,transparent 18% 30%,var(--accent) 33% 37%,transparent 40%); box-shadow:0 0 30px var(--line); opacity:.55; }
+.core.connecting, .core.thinking { opacity:1; animation:spin 2s linear infinite; }
+.core.listening { opacity:1; animation:spin 14s linear infinite; }
+.core.speaking { opacity:1; animation:pulse .9s ease-in-out infinite; }
+@keyframes pulse { 50% { transform:scale(1.1); box-shadow:0 0 60px var(--hi); } }
+@media (prefers-reduced-motion:reduce) { .core { animation:none !important; } }

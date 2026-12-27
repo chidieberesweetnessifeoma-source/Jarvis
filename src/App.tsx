@@ -8,6 +8,7 @@ import CommandCentre from './pages/CommandCentre';
 import Tasks from './pages/Tasks';
 import Chat from './pages/Chat';
 import Memory from './pages/Memory';
+import Voice from './pages/Voice';
 import Pending from './pages/Pending';
 import { Security, Settings } from './pages/Settings';
 
@@ -109,6 +110,7 @@ function Shell({ session }: { session: Session | null }) {
           : page === 'tasks' ? <Tasks tasks={data.tasks ?? []} act={act} />
           : page === 'settings' ? <Settings theme={theme} setTheme={setTheme} session={session} health={health} />
           : page === 'chat' ? <Chat health={health} changed={reload} />
+          : page === 'voice' ? <Voice health={health} changed={reload} />
           : page === 'memory' ? <Memory userId={session?.user.id} />
           : page === 'security' ? <Security session={session} />
           : <Pending id={page} />}
