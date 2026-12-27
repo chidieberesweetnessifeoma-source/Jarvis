@@ -1,7 +1,7 @@
 import { useState, type FormEvent } from 'react';
 import { fromInput, toInput } from '../lib/format';
 
-export type Field = { name: string; label: string; type?: 'text' | 'area' | 'time' | 'clock' | 'number' | 'tags' | 'select'; options?: [string, string][]; required?: boolean };
+export type Field = { name: string; label: string; type?: 'text' | 'area' | 'time' | 'clock' | 'number' | 'date' | 'tags' | 'select'; options?: [string, string][]; required?: boolean };
 
 /** One form for creating and editing records. Returns cleaned values to onSave. */
 export default function Editor({ fields, initial = {}, submit, onSave, onCancel }: {
@@ -31,7 +31,7 @@ export default function Editor({ fields, initial = {}, submit, onSave, onCancel 
           <label key={f.name} className={f.type === 'area' ? 'wide' : ''}>{f.label}
             {f.type === 'area' ? <textarea name={f.name} rows={6} maxLength={20000} defaultValue={value} />
               : f.type === 'select' ? <select name={f.name} defaultValue={value ?? f.options![0][0]}>{f.options!.map(([v, l]) => <option key={v} value={v}>{l}</option>)}</select>
-              : <input name={f.name} type={f.type === 'time' ? 'datetime-local' : f.type === 'clock' ? 'time' : f.type === 'number' ? 'number' : 'text'} step={f.type === 'number' ? 'any' : undefined} min={f.type === 'number' ? 0 : undefined} maxLength={200} required={f.required} defaultValue={value} />}
+              : <input name={f.name} type={f.type === 'time' ? 'datetime-local' : f.type === 'clock' ? 'time' : f.type === 'date' ? 'date' : f.type === 'number' ? 'number' : 'text'} step={f.type === 'number' ? 'any' : undefined} min={f.type === 'number' ? 0 : undefined} maxLength={200} required={f.required} defaultValue={value} />}
           </label>);
       })}
       <div className="row wide">

@@ -1,12 +1,14 @@
 import { useState, type FormEvent } from 'react';
 import type { Session } from '@supabase/supabase-js';
 import { db, supabase, TABLES } from '../lib/data';
+import { useSettings } from '../lib/settings';
 import type { Health, Theme } from '../App';
 
 const THEMES: [Theme, string][] = [['cyber', 'Cyber Night'], ['quantum', 'Quantum Glass'], ['arctic', 'Arctic Intelligence'], ['minimal', 'Minimal Professional']];
 
 export function Settings({ theme, setTheme, session, health }: { theme: Theme; setTheme: (t: Theme) => void; session: Session | null; health: Health }) {
   const [msg, setMsg] = useState('');
+  const { settings, save, error } = useSettings();
   async function saveName(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
     const display_name = String(new FormData(e.currentTarget).get('name')).trim();
@@ -27,6 +29,11 @@ export function Settings({ theme, setTheme, session, health }: { theme: Theme; s
           <button onClick={() => supabase!.auth.signOut()}>Sign out</button>
         </> : <p className="muted">Accounts need Supabase. You are in local mode.</p>}
       </section>
+      {session && <section className="card"><h2>JARVIS permissions</h2>
+        <label className="row"><input type="checkbox" checked={!!settings.jarvisFinance} onChange={(e) => save({ jarvisFinance: e.target.checked })} />Let JARVIS read and record my finances</label>
+        <p className="muted">Off by default. When on, figures you ask about are sent to Gemini's free tier, which may use and review them.</p>
+        {error && <p role="alert">{error}</p>}
+      </section>}
       <section className="card"><h2>Connected services</h2><ul>
         <li>Supabase: {supabase ? 'Connected' : 'Not configured'}</li>
         <li>Gemini key on server: {typeof health === 'object' ? (health.aiKey ? 'Present' : 'Not configured') : health === 'checking' ? 'Checking…' : 'Server unreachable'}</li>

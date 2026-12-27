@@ -26,7 +26,12 @@ function check<T>(r: { data: T; error: { message: string } | null }): T {
 export const db = {
   async list(t: string): Promise<Row[]> {
     if (!supabase) return readLocal(t);
-    return check(await supabase.from(t).select('*').order('created_at', { ascending: false })) as Row[];
+    const all: Row[] = [];
+      for (;;) {
+        const page = check(await supabase.from(t).select('*').order('created_at', { ascending: false }).order(t === 'preferences' ? 'user_id' : 'id').range(all.length, all.length + 999)) as Row[];
+        all.push(...page);
+        if (page.length < 1000) return all;
+      }
   },
   async insert(t: string, values: Record<string, unknown>) {
     if (supabase) return void check(await supabase.from(t).insert(values));

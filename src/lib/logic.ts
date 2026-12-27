@@ -36,6 +36,9 @@ export function groupTasks(tasks: Row[], now = new Date()) {
   };
 }
 
+/** Today's date in the user's own timezone, as YYYY-MM-DD. */
+export const localDate = (d = new Date()) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+
 const n = (c: number, word: string) => `${c} ${word}${c === 1 ? '' : 's'}`;
 
 /** Built only from stored records, so it cannot invent appointments or deadlines. */

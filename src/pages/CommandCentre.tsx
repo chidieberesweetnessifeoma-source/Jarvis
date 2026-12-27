@@ -100,7 +100,7 @@ export default function CommandCentre({ data, act, go, name, health }: Props) {
         <section className="card"><h2>Outstanding tasks</h2><TaskList tasks={[...g.overdue, ...g.today, ...g.upcoming].slice(0, 5)} act={act} empty="No open tasks." /></section>
         <section className="card"><h2>Upcoming events</h2>{list(upcoming, 'No upcoming events.', (e) => `${e.title} — ${when(e.starts_at)}`)}</section>
         <section className="card"><h2>Academic deadlines</h2>{list(deadlines, 'No assignment deadlines.', (a) => `${a.title} — ${when(a.due_at)}`)}</section>
-        <section className="card"><h2>Personal goals</h2>{list(goals.slice(0, 5), 'No goals saved. Goals arrive in Phase 6.', (x) => `${x.title} — ${x.progress}%`)}</section>
+        <section className="card"><h2>Personal goals</h2>{list(goals.slice(0, 5), 'No goals saved.', (x) => `${x.title} — ${x.progress}%`)}</section>
         <section className="card"><h2>Recent activity</h2>{list(recent, 'Nothing yet.', (t) => `${t.completed_at ? 'Completed' : 'Added'}: ${t.title}`)}</section>
         <section className="card"><h2>JARVIS connection status</h2><ul>
           <li>Database: {supabase ? 'Supabase, signed in' : 'Not configured (local mode)'}</li>

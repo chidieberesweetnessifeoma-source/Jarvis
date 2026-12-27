@@ -1,5 +1,7 @@
 import { createClient } from '@supabase/supabase-js';
 import { followUp } from '../shared/dates.js';
+import { CATEGORIES, INCOME_CATEGORIES, monthReport } from '../shared/money.js';
+import { streak } from '../shared/habits.js';
 import { gradeReport } from '../shared/grades.js';
 
 const MODEL = () => process.env.GEMINI_MODEL || 'gemini-3.5-flash-lite';
@@ -31,6 +33,13 @@ export const TOOLS = [
   { name: 'save_revision_plan', description: 'Write the revision plan onto an existing exam.', parameters: obj({ id: S, plan: S }, ['id', 'plan']) },
   { name: 'add_class', description: 'Add a weekly timetable slot (lecture or personal study).', parameters: obj({ title: S, course_id: S, weekday: { type: 'INTEGER', description: '0 Sunday to 6 Saturday' }, start_time: { type: 'STRING', description: 'HH:MM' }, end_time: { type: 'STRING', description: 'HH:MM' }, location: S }, ['title', 'weekday', 'start_time', 'end_time']) },
   { name: 'add_score', description: 'Record a mark the user states for a course. Never invent or estimate marks.', parameters: obj({ course_id: S, label: S, score: { type: 'NUMBER' }, max_score: { type: 'NUMBER' } }, ['course_id', 'label', 'score', 'max_score']) },
+  { name: 'get_goals', description: 'Read personal goals, habits and streaks. Use it to get ids before changing one.' },
+  { name: 'add_goal', description: 'Save a personal goal.', parameters: obj({ title: S, horizon: { type: 'STRING', enum: ['short', 'long'] }, due_on: { type: 'STRING', description: 'YYYY-MM-DD' } }, ['title']) },
+  { name: 'set_goal_progress', description: 'Set a goal percentage the user states.', parameters: obj({ id: S, progress: { type: 'INTEGER' } }, ['id', 'progress']) },
+  { name: 'add_habit', description: 'Save a habit.', parameters: obj({ title: S, frequency: { type: 'STRING', enum: ['daily', 'weekly'] } }, ['title']) },
+  { name: 'mark_habit_done', description: 'Tick a habit for today when the user says they did it.', parameters: obj({ id: S }, ['id']) },
+  { name: 'get_finances', description: 'Read this month\'s income, spending, budgets and savings goals.', parameters: obj({ month: { type: 'STRING', description: 'YYYY-MM' } }) },
+  { name: 'add_transaction', description: 'Record income or an expense with an amount the user states. Never guess an amount.', parameters: obj({ kind: { type: 'STRING', enum: ['income', 'expense'] }, amount: { type: 'NUMBER' }, category: { type: 'STRING', description: 'Expenses: Food, Transportation, Education, Shopping, Entertainment, Bills, Savings, Other. Income: Allowance, Work, Scholarship, Gift, Other.' }, note: S }, ['kind', 'amount']) },
   { name: 'remember', description: 'Save a fact to long-term memory. Only when the user explicitly asks you to remember it.', parameters: { type: 'OBJECT', properties: { content: { type: 'STRING' } }, required: ['content'] } },
 ];
 
@@ -148,6 +157,61 @@ export async function runTool(sb, name, args, ctx) {
     ctx.actions.push(`${{ add_course: 'Course', add_assignment: 'Assignment', add_exam: 'Exam', add_class: 'Timetable slot', add_score: 'Score' }[name]} saved: ${title}`);
     return { saved: true };
   }
+  const day = () => new Date(Date.now() + (ctx.offset ?? 0) * 60_000).toISOString().slice(0, 10);
+  if (name === 'get_goals') {
+    const [goals, habits, logs] = await Promise.all([
+      sb.from('personal_goals').select('id,title,horizon,progress,due_on').limit(200),
+      sb.from('habits').select('id,title,frequency').limit(200),
+      sb.from('habit_logs').select('habit_id,done_on').order('done_on', { ascending: false }).limit(1000)]).then((r) => r.map(must));
+    return { goals, habits: habits.map((h) => ({ ...h, ...streak(logs.filter((l) => l.habit_id === h.id).map((l) => l.done_on), h.frequency, day()) })) };
+  }
+  if (name === 'add_goal' || name === 'add_habit') {
+    const title = args.title ? String(args.title).slice(0, 200) : '';
+    if (!title) return { error: 'A title is required.' };
+    const due_on = /^\d{4}-\d{2}-\d{2}$/.test(args.due_on) ? args.due_on : null;
+    must(await sb.from(name === 'add_goal' ? 'personal_goals' : 'habits').insert(name === 'add_goal'
+      ? { title, horizon: args.horizon === 'long' ? 'long' : 'short', due_on }
+      : { title, frequency: args.frequency === 'weekly' ? 'weekly' : 'daily' }));
+    ctx.actions.push(`${name === 'add_goal' ? 'Goal' : 'Habit'} saved: ${title}`);
+    return { saved: true };
+  }
+  if (name === 'set_goal_progress') {
+    const progress = Math.round(Number(args.progress));
+    if (!(progress >= 0 && progress <= 100)) return { error: 'Progress is 0 to 100.' };
+    const rows = must(await sb.from('personal_goals').update({ progress }).eq('id', String(args.id)).select('title'));
+    if (!rows.length) return { error: 'No goal has that id.' };
+    ctx.actions.push(`Goal at ${progress}%: ${rows[0].title}`);
+    return { saved: true };
+  }
+  if (name === 'mark_habit_done') {
+    const habit = must(await sb.from('habits').select('title').eq('id', String(args.id)).maybeSingle());
+    if (!habit) return { error: 'No habit has that id.' };
+    const { error } = await sb.from('habit_logs').insert({ habit_id: String(args.id), done_on: day() });
+    if (error?.code === '23505') return { saved: true, note: 'It was already ticked today.' };
+    if (error) throw new Error(error.message);
+    ctx.actions.push(`Habit done: ${habit.title}`);
+    return { saved: true };
+  }
+  if (name === 'get_finances' || name === 'add_transaction') {
+    const prefs = must(await sb.from('preferences').select('settings').maybeSingle())?.settings ?? {};
+    if (!prefs.jarvisFinance) return { error: 'Finance access is off. The user can turn it on in Settings.' };
+    if (name === 'add_transaction') {
+      const amount = Math.round(Number(args.amount) * 100) / 100, kind = args.kind;
+      if (!['income', 'expense'].includes(kind) || !(amount > 0 && amount < 1e10)) return { error: 'A type and an amount above zero are required.' };
+      const list = kind === 'income' ? INCOME_CATEGORIES : CATEGORIES;
+      const category = list.includes(args.category) ? args.category : 'Other';
+      must(await sb.from('transactions').insert({ kind, amount, category, note: args.note ? String(args.note).slice(0, 200) : null, occurred_on: day() }));
+      ctx.actions.push(`${kind === 'income' ? 'Income' : 'Expense'} saved: ${amount} ${prefs.currency ?? 'NGN'}, ${category}`);
+      return { saved: true };
+    }
+    const month = /^\d{4}-(0[1-9]|1[0-2])$/.test(args.month) ? args.month : day().slice(0, 7);
+    const next = new Date(`${month}-01T00:00:00Z`); next.setUTCMonth(next.getUTCMonth() + 1);
+    const [transactions, budgets, savings_goals] = await Promise.all([
+      sb.from('transactions').select('kind,amount,category,occurred_on').gte('occurred_on', `${month}-01`).lt('occurred_on', next.toISOString().slice(0, 10)).limit(1000),
+      sb.from('budgets').select('category,month,amount').eq('month', `${month}-01`),
+      sb.from('savings_goals').select('title,target,saved,due_on')]).then((r) => r.map(must));
+    return { month, currency: prefs.currency ?? 'NGN', ...monthReport(transactions, budgets, month), savings_goals };
+  }
   if (name === 'remember') {
     if (!ctx.memory) return { error: 'The user has switched memory off.' };
     const content = String(args.content ?? '').trim().slice(0, 500);
@@ -222,7 +286,7 @@ export async function chat(req, res) {
   if (!message || message.length > 4000) return res.status(400).json({ error: 'Send a message of 1 to 4000 characters.' });
   const offset = cleanOffset(req.body.offset);
 
-  const ctx = { actions: [], memory: false };
+  const ctx = { actions: [], memory: false, offset: offsetMinutes(offset) };
   let conversationId = typeof req.body.conversationId === 'string' ? req.body.conversationId : null;
   try {
     const { memory, memories } = await loadMemory(sb);

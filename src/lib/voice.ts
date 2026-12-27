@@ -87,7 +87,7 @@ export class VoiceSession {
     this.on.state('thinking');
     let response: unknown = { error: 'The action could not be completed.' };
     try {
-      const res = await fetch('/api/tool', { method: 'POST', headers: await this.on.authorise(), body: JSON.stringify({ name: call.name, args: call.args }) });
+      const res = await fetch('/api/tool', { method: 'POST', headers: await this.on.authorise(), body: JSON.stringify({ name: call.name, args: call.args, offset: -new Date().getTimezoneOffset() }) });
       const body = await res.json();
       if (res.ok) {
         response = body.response;
