@@ -50,3 +50,10 @@ select { max-width:100%; }
 .core.speaking { opacity:1; animation:pulse .9s ease-in-out infinite; }
 @keyframes pulse { 50% { transform:scale(1.1); box-shadow:0 0 60px var(--hi); } }
 @media (prefers-reduced-motion:reduce) { .core { animation:none !important; } }
+.editor { display:grid; grid-template-columns:repeat(auto-fit,minmax(190px,1fr)); gap:10px; width:100%; }
+.editor label { display:flex; flex-direction:column; gap:4px; font-size:.85rem; color:var(--muted); min-width:0; } .editor .wide { grid-column:1/-1; }
+textarea { font:inherit; font-size:16px; color:var(--text); background:var(--bg); border:1px solid var(--line); border-radius:10px; padding:10px 12px; resize:vertical; }
+.cal { display:grid; grid-template-columns:repeat(7,minmax(0,1fr)); gap:4px; text-align:center; }
+.cal button { flex-direction:column; gap:0; padding:4px 0; min-height:52px; } .cal .dim { opacity:.45; }
+.tasks li { flex-wrap:wrap; } .nowrap { flex-wrap:nowrap; }
+.notebody { white-space:pre-wrap; overflow-wrap:anywhere; max-height:9em; overflow:auto; }

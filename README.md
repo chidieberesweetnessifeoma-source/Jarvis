@@ -10,7 +10,8 @@
 | Home Screen install, Safari on iPadOS, dictation, read aloud | Implemented, NOT yet tested on a real device |
 | AI chat (Gemini), task actions, history, Memory Centre | Tested with a simulated Gemini and database; not yet with the real ones |
 | Live voice (Phase 3, Gemini Live) | Tested with a simulated voice server; not yet with real Gemini or an iPad |
-| Later phases | Not built |
+| Phase 4: tasks, daily planner, calendar, reminders, notes | Tested in a browser in local mode; new JARVIS actions not yet tried with real Gemini |
+| Phases 5 to 8 | Not built |
 
 ## Setup stage 1: database (works in Safari on iPad)
 1. Go to supabase.com, sign up, and create a project on the Free plan. Save the database password somewhere safe.

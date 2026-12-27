@@ -51,3 +51,20 @@ export function briefing(tasks: Row[], events: Row[], now = new Date()) {
   parts.push(top ? `Start with: ${top.title}.` : 'Your task list is clear.');
   return parts.join(' ');
 }
+
+/** Events, task deadlines and reminders that fall on one day, in time order. */
+export function agendaFor(day: Date, events: Row[], tasks: Row[], reminders: Row[]) {
+  const on = (s?: string) => !!s && new Date(s).toDateString() === day.toDateString();
+  return [
+    ...events.filter((e) => on(e.starts_at)).map((row) => ({ row, at: row.starts_at as string, kind: 'Event' })),
+    ...tasks.filter((t) => !t.completed_at && on(t.due_at)).map((row) => ({ row, at: row.due_at as string, kind: 'Deadline' })),
+    ...reminders.filter((r) => !r.done && on(r.remind_at)).map((row) => ({ row, at: row.remind_at as string, kind: 'Reminder' })),
+  ].sort((a, b) => +new Date(a.at) - +new Date(b.at));
+}
+
+export function review(tasks: Row[], now = new Date()) {
+  const g = groupTasks(tasks, now);
+  const done = g.completed.filter((t) => new Date(t.completed_at).toDateString() === now.toDateString());
+  const left = [...g.overdue, ...g.today];
+  return `${done.length ? `Completed today: ${done.map((t) => t.title).join(', ')}.` : 'Nothing has been marked complete today.'} ${left.length ? `Still unfinished: ${left.map((t) => t.title).join(', ')}.` : 'Nothing due is left unfinished.'}`;
+}

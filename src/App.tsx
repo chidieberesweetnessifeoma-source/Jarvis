@@ -9,6 +9,10 @@ import Tasks from './pages/Tasks';
 import Chat from './pages/Chat';
 import Memory from './pages/Memory';
 import Voice from './pages/Voice';
+import Alerts from './components/Alerts';
+import CalendarPage from './pages/Calendar';
+import Daily from './pages/Daily';
+import Notes from './pages/Notes';
 import Pending from './pages/Pending';
 import { Security, Settings } from './pages/Settings';
 
@@ -49,7 +53,7 @@ function Shell({ session }: { session: Session | null }) {
   const [health, setHealth] = useState<Health>('checking');
 
   const reload = useCallback(async () => {
-    const tables = ['tasks', 'calendar_events', 'assignments', 'study_sessions', 'personal_goals'];
+    const tables = ['tasks', 'calendar_events', 'assignments', 'study_sessions', 'personal_goals', 'reminders', 'notes', 'folders'];
     try {
       const rows = await Promise.all(tables.map((t) => db.list(t)));
       setData(Object.fromEntries(tables.map((t, i) => [t, rows[i]])));
@@ -104,12 +108,16 @@ function Shell({ session }: { session: Session | null }) {
       <main>
         {!supabase && <div className="banner">Local mode: there is no sign-in, and data stays in this browser only. Connect Supabase to protect and sync it.</div>}
         {error && <div className="banner bad" role="alert">{error} <button onClick={reload}>Retry</button></div>}
+        {!loading && <Alerts data={data} act={act} />}
         {page !== 'command' && <h1>{title}</h1>}
         {loading ? <p>Loading your data…</p>
           : page === 'command' ? <CommandCentre data={data} act={act} go={go} name={name} health={health} />
           : page === 'tasks' ? <Tasks tasks={data.tasks ?? []} act={act} />
           : page === 'settings' ? <Settings theme={theme} setTheme={setTheme} session={session} health={health} />
           : page === 'chat' ? <Chat health={health} changed={reload} />
+          : page === 'daily' ? <Daily data={data} act={act} />
+          : page === 'calendar' ? <CalendarPage data={data} act={act} />
+          : page === 'notes' ? <Notes data={data} act={act} />
           : page === 'voice' ? <Voice health={health} changed={reload} />
           : page === 'memory' ? <Memory userId={session?.user.id} />
           : page === 'security' ? <Security session={session} />

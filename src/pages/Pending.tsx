@@ -1,10 +1,7 @@
 import type { SectionId } from '../lib/logic';
 
 const INFO: Partial<Record<SectionId, [number, string, string]>> = {
-  daily: [4, 'Daily agenda, routines and evening review.', 'Nothing extra.'],
   academic: [5, 'Courses, timetable, assignments, exams, Study Mode and GPA.', 'Nothing extra.'],
-  calendar: [4, 'Day, week and month views with events and reminders.', 'Apple Calendar links come in Phase 7.'],
-  notes: [4, 'Notes, folders, tags and search.', 'Nothing extra.'],
   finance: [6, 'Income, expenses, budgets and charts.', 'No bank connection needed.'],
   goals: [6, 'Goals, habits and streaks.', 'Nothing extra.'],
   automation: [7, 'Apple Shortcuts workflows with a run history.', 'Shortcuts you approve on your iPad.'],
