@@ -1,0 +1,53 @@
+import type { Row } from './data';
+
+export const SECTIONS = [
+  ['command','Command Centre'],['chat','JARVIS Chat'],['voice','Live Voice Assistant'],['daily','Daily Assistant'],
+  ['academic','Academic Intelligence'],['calendar','Calendar'],['tasks','Task Manager'],['notes','Notes and Knowledge'],
+  ['finance','Personal Finance'],['goals','Goals and Habits'],['automation','Automation Centre'],['files','File Manager'],
+  ['media','Media Centre'],['memory','Memory Centre'],['settings','Settings'],['security','Security and Privacy'],
+] as const;
+export type SectionId = (typeof SECTIONS)[number][0];
+
+export type Command = { type: 'add'; title: string } | { type: 'open'; id: SectionId } | { type: 'unknown' };
+
+/** Simple fixed commands only. Natural language arrives with the AI brain in Phase 2. */
+export function parseCommand(input: string): Command {
+  const text = input.trim().replace(/^(hey )?jarvis[,:]?\s*/i, '').replace(/[.!?]+$/, '');
+  const add = text.match(/^(?:add|create|new) (?:a )?task:?\s+(.+)$/i);
+  if (add) return { type: 'add', title: add[1].slice(0, 200) };
+  const open = text.match(/^(?:open|show|go to)\s+(?:the |my )?(.+)$/i);
+  if (open) {
+    const q = open[1].toLowerCase();
+    const hit = SECTIONS.find(([id, name]) => id === q || name.toLowerCase().includes(q));
+    if (hit) return { type: 'open', id: hit[0] };
+  }
+  return { type: 'unknown' };
+}
+
+export function groupTasks(tasks: Row[], now = new Date()) {
+  const end = new Date(now); end.setHours(23, 59, 59, 999);
+  const open = tasks.filter((t) => !t.completed_at);
+  const due = (t: Row) => (t.due_at ? new Date(t.due_at) : null);
+  return {
+    overdue: open.filter((t) => due(t) && due(t)! < now),
+    today: open.filter((t) => due(t) && due(t)! >= now && due(t)! <= end),
+    upcoming: open.filter((t) => !due(t) || due(t)! > end),
+    completed: tasks.filter((t) => t.completed_at),
+  };
+}
+
+const n = (c: number, word: string) => `${c} ${word}${c === 1 ? '' : 's'}`;
+
+/** Built only from stored records, so it cannot invent appointments or deadlines. */
+export function briefing(tasks: Row[], events: Row[], now = new Date()) {
+  const g = groupTasks(tasks, now);
+  const today = events.filter((e) => new Date(e.starts_at).toDateString() === now.toDateString());
+  const parts = [
+    `You have ${n(g.overdue.length, 'overdue task')} and ${n(g.today.length, 'task')} still due today.`,
+    today.length ? `Today's events: ${today.map((e) => e.title).join(', ')}.` : 'No events are saved for today.',
+  ];
+  const rank = (a: Row, b: Row) => a.priority - b.priority || String(a.due_at ?? '9').localeCompare(String(b.due_at ?? '9'));
+  const top = [...g.overdue, ...g.today].sort(rank)[0] ?? [...g.upcoming].sort(rank)[0];
+  parts.push(top ? `Start with: ${top.title}.` : 'Your task list is clear.');
+  return parts.join(' ');
+}

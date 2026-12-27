@@ -1,0 +1,114 @@
+import { useCallback, useEffect, useState } from 'react';
+import type { Session } from '@supabase/supabase-js';
+import { Activity, Bot, Brain, Calendar, CheckSquare, FileText, Folder, GraduationCap, LayoutDashboard, Menu, MessageSquare, Mic, Music, Settings as Cog, Shield, Target, Wallet, Zap } from 'lucide-react';
+import { db, supabase, type Row } from './lib/data';
+import { SECTIONS, type SectionId } from './lib/logic';
+import Auth, { NewPassword } from './pages/Auth';
+import CommandCentre from './pages/CommandCentre';
+import Tasks from './pages/Tasks';
+import Pending from './pages/Pending';
+import { Security, Settings } from './pages/Settings';
+
+const ICONS = { command: LayoutDashboard, chat: MessageSquare, voice: Mic, daily: Activity, academic: GraduationCap, calendar: Calendar,
+  tasks: CheckSquare, notes: FileText, finance: Wallet, goals: Target, automation: Zap, files: Folder, media: Music, memory: Brain, settings: Cog, security: Shield };
+export type Theme = 'cyber' | 'quantum' | 'arctic' | 'minimal';
+export type Health = 'checking' | 'offline' | { openaiKey: boolean };
+const fromHash = (): SectionId => SECTIONS.find(([id]) => id === location.hash.slice(2))?.[0] ?? 'command';
+const stored = (k: string) => { try { return localStorage.getItem(k); } catch { return null; } };
+
+export default function App() {
+  const [session, setSession] = useState<Session | null>(null);
+  const [ready, setReady] = useState(!supabase);
+  const [recovering, setRecovering] = useState(false);
+
+  useEffect(() => {
+    if (!supabase) return;
+    const { data } = supabase.auth.onAuthStateChange((event, s) => {
+      if (event === 'PASSWORD_RECOVERY') setRecovering(true);
+      setSession(s); setReady(true);
+    });
+    return () => data.subscription.unsubscribe();
+  }, []);
+
+  if (!ready) return <p className="center">Loading…</p>;
+  if (supabase && !session) return <Auth />;
+  if (recovering) return <NewPassword done={() => setRecovering(false)} />;
+  return <Shell key={session?.user.id ?? 'local'} session={session} />;
+}
+
+function Shell({ session }: { session: Session | null }) {
+  const [page, setPage] = useState<SectionId>(fromHash);
+  const [menu, setMenu] = useState(false);
+  const [theme, setThemeState] = useState<Theme>((stored('jarvis:theme') as Theme) || 'cyber');
+  const [data, setData] = useState<Record<string, Row[]>>({});
+  const [error, setError] = useState('');
+  const [loading, setLoading] = useState(true);
+  const [health, setHealth] = useState<Health>('checking');
+
+  const reload = useCallback(async () => {
+    const tables = ['tasks', 'calendar_events', 'assignments', 'study_sessions', 'personal_goals'];
+    try {
+      const rows = await Promise.all(tables.map((t) => db.list(t)));
+      setData(Object.fromEntries(tables.map((t, i) => [t, rows[i]])));
+      setError('');
+    } catch (e) { setError(`Could not load your data: ${(e as Error).message}`); }
+    finally { setLoading(false); }
+  }, []);
+
+  /** Runs a change, reports the real outcome, and refreshes. */
+  const act = useCallback(async (change: () => Promise<unknown>) => {
+    try { await change(); await reload(); return true; }
+    catch (e) { setError(`That did not save: ${(e as Error).message}`); return false; }
+  }, [reload]);
+
+  useEffect(() => { reload(); }, [reload]);
+  useEffect(() => {
+    fetch('/api/health').then((r) => (r.ok ? r.json() : Promise.reject())).then((j) => setHealth({ openaiKey: !!j.openaiKey })).catch(() => setHealth('offline'));
+    const onHash = () => { setPage(fromHash()); setMenu(false); };
+    addEventListener('hashchange', onHash);
+    return () => removeEventListener('hashchange', onHash);
+  }, []);
+  useEffect(() => {
+    if (!supabase) return;
+    supabase.from('preferences').select('theme').maybeSingle().then(({ data }) => data && setThemeState(data.theme));
+  }, []);
+  useEffect(() => {
+    document.documentElement.dataset.theme = theme;
+    try { localStorage.setItem('jarvis:theme', theme); } catch { /* preference only */ }
+  }, [theme]);
+
+  const setTheme = async (t: Theme) => {
+    setThemeState(t);
+    if (supabase) {
+      const { error } = await supabase.from('preferences').upsert({ user_id: session!.user.id, theme: t });
+      if (error) setError(`Theme applied here but not saved to your account: ${error.message}`);
+    }
+  };
+  const go = (id: SectionId) => { location.hash = `/${id}`; };
+  const title = SECTIONS.find(([id]) => id === page)![1];
+  const name = session?.user.user_metadata?.display_name as string | undefined;
+
+  return (
+    <div className="shell">
+      <button className="menu" onClick={() => setMenu(!menu)} aria-label="Toggle menu" aria-expanded={menu}><Menu /></button>
+      <nav className={menu ? 'open' : ''}>
+        <div className="brand"><Bot /> JARVIS</div>
+        {SECTIONS.map(([id, label]) => {
+          const Icon = ICONS[id];
+          return <a key={id} href={`#/${id}`} className={page === id ? 'on' : ''} aria-current={page === id ? 'page' : undefined} onClick={() => setMenu(false)}><Icon size={18} />{label}</a>;
+        })}
+      </nav>
+      <main>
+        {!supabase && <div className="banner">Local mode: there is no sign-in, and data stays in this browser only. Connect Supabase to protect and sync it.</div>}
+        {error && <div className="banner bad" role="alert">{error} <button onClick={reload}>Retry</button></div>}
+        {page !== 'command' && <h1>{title}</h1>}
+        {loading ? <p>Loading your data…</p>
+          : page === 'command' ? <CommandCentre data={data} act={act} go={go} name={name} health={health} />
+          : page === 'tasks' ? <Tasks tasks={data.tasks ?? []} act={act} />
+          : page === 'settings' ? <Settings theme={theme} setTheme={setTheme} session={session} health={health} />
+          : page === 'security' ? <Security session={session} />
+          : <Pending id={page} />}
+      </main>
+    </div>
+  );
+}

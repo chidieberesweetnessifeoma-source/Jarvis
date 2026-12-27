@@ -1,1 +1,30 @@
-# Jarvis
+# PROJECT JARVIS — Phase 1 (Foundation)
+
+## Status
+| Area | Status |
+|---|---|
+| Interface, 16-section navigation, 4 themes | Tested in Chrome (iPad and phone sizes) |
+| Command Centre, basic tasks, briefing | Tested in local mode |
+| Database (25 tables, Row Level Security) | Tested on an in-process Postgres with a stand-in for Supabase auth |
+| Sign-up, sign-in, password reset, account deletion | Implemented, NOT yet tested against a real Supabase project |
+| Home Screen install, Safari on iPadOS, dictation, read aloud | Implemented, NOT yet tested on a real device |
+| AI chat (Phase 2), live voice (Phase 3) and later phases | Not built |
+
+## Setup stage 1: database (works in Safari on iPad)
+1. Go to supabase.com, sign up, and create a project on the Free plan. Save the database password somewhere safe.
+2. Open **SQL Editor**, start a new query, paste ALL of `supabase/migrations/0001_init.sql`, and press **Run**.
+   Expected: "Success. No rows returned". Run it once only.
+3. Open **Project Settings > API Keys**. Note the Project URL and the **publishable** key (`sb_publishable_...`).
+   Never put the **secret** key in this app.
+
+## Setup stage 2: put it online (next, after stage 1 works)
+Upload this folder to a private GitHub repository, import it into Vercel, and add
+`VITE_SUPABASE_URL` and `VITE_SUPABASE_PUBLISHABLE_KEY` as environment variables.
+Then add the Vercel address in Supabase under Authentication > URL Configuration.
+Finally, open it in Safari on the iPad: Share > Add to Home Screen.
+
+## Run on a MacBook (optional, needs Node.js 20.19+ or 22.12+)
+    npm install
+    cp .env.example .env     # fill in the two VITE_ values, or leave blank for local mode
+    npm run dev              # then open http://localhost:5173
+    npm test                 # runs the automated tests
