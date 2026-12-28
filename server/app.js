@@ -4,6 +4,7 @@ import { chat } from './chat.js';
 import { tool, voiceToken } from './voice.js';
 import { fileStudy } from './study.js';
 import { alertSend, alertTest, vapid } from './push.js';
+import { spotifyRoute, spotifyCallback } from './spotify-routes.js';
 
 const app = express();
 app.disable('x-powered-by');
@@ -17,6 +18,8 @@ app.get('/api/health', (_req, res) => {
 app.post('/api/chat', express.json({ limit: '20kb' }), chat);
 app.post('/api/voice-token', rateLimit({ windowMs: 60_000, limit: 6 }), express.json({ limit: '2kb' }), voiceToken);
 app.post('/api/tool', express.json({ limit: '10kb' }), tool);
+app.post('/api/spotify', express.json({ limit: '4kb' }), spotifyRoute);
+app.get('/api/spotify/callback', spotifyCallback);
 app.post('/api/file-study', rateLimit({ windowMs: 60_000, limit: 10 }), express.json({ limit: '2kb' }), fileStudy);
 app.post('/api/alert-send', express.json({ limit: '4kb' }), alertSend);
 app.post('/api/alert-test', rateLimit({ windowMs: 60_000, limit: 5 }), alertTest);

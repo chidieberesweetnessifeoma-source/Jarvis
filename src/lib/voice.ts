@@ -1,7 +1,7 @@
 import { decodePcm16, encodePcm16 } from './audio';
 
 export type State = 'idle' | 'connecting' | 'listening' | 'thinking' | 'speaking';
-export type Line = { role: 'user' | 'assistant'; content: string; open: boolean };
+export type Line = { role: 'user' | 'assistant'; content: string; open: boolean; local?: boolean; url?: string };
 type Events = {
   state: (s: State) => void; lines: (l: Line[]) => void; error: (m: string) => void; changed: () => void;
   authorise: () => Promise<Record<string, string>>;
@@ -13,6 +13,7 @@ export class VoiceSession {
   private ws?: WebSocket; private ctx?: AudioContext; private mic?: MediaStream; private gain?: GainNode;
   private playing = new Set<AudioBufferSourceNode>(); private nextAt = 0;
   private silenced = false; private cancelled = new Set<string>(); private ended = false; private ready = false;
+  private localSpeech = false;
   lines: Line[] = [];
 
   constructor(private on: Events) {}
@@ -92,10 +93,33 @@ export class VoiceSession {
       if (res.ok) {
         response = body.response;
         for (const a of body.actions) { this.close(); this.add('assistant', `✓ ${a}`); this.close(); }
+        if (!this.cancelled.has(call.id)) {
+          for (const d of body.spotifyDisplays ?? []) {
+            this.close();
+            this.lines = [...this.lines, { role: 'assistant', content: d.text, url: d.url, open: false, local: true }];
+            this.on.lines(this.lines);
+          }
+          if (body.spotifyDisplays?.length === 1) this.speakLocally(body.spotifyDisplays[0].text);
+        }
         if (body.actions.length) this.on.changed();
       }
     } catch { /* the model is told it failed */ }
     if (!this.cancelled.has(call.id)) this.send({ toolResponse: { functionResponses: [{ id: call.id, name: call.name, response }] } });
+  }
+
+  // Use only an on-device voice, keeping Spotify metadata away from cloud speech services.
+  private speakLocally(text: string) {
+    if (!('speechSynthesis' in window) || !('SpeechSynthesisUtterance' in window)) return;
+    const voice = window.speechSynthesis.getVoices().find((v) => v.localService && v.lang.startsWith('en'));
+    if (!voice) return;
+    const tracks = this.mic?.getAudioTracks() ?? [];
+    const enabled = tracks.map((t) => t.enabled);
+    tracks.forEach((t) => { t.enabled = false; });
+    const speech = new SpeechSynthesisUtterance(text);
+    speech.voice = voice; this.localSpeech = true;
+    const done = () => { tracks.forEach((t, i) => { t.enabled = enabled[i]; }); this.localSpeech = false; };
+    speech.onend = done; speech.onerror = done;
+    window.speechSynthesis.speak(speech);
   }
 
   private play(data: string, rate: number) {
@@ -120,7 +144,11 @@ export class VoiceSession {
   }
   private close() { this.lines = this.lines.map((l) => ({ ...l, open: false })); }
 
-  stopSpeaking() { this.silenced = true; this.flush(); this.close(); this.on.state('listening'); }
+  stopSpeaking() {
+    this.silenced = true;
+    if (this.localSpeech && 'speechSynthesis' in window) window.speechSynthesis.cancel();
+    this.flush(); this.close(); this.on.state('listening');
+  }
   setMuted(muted: boolean) {
     this.mic?.getAudioTracks().forEach((t) => (t.enabled = !muted));
     if (muted) this.send({ realtimeInput: { audioStreamEnd: true } });
@@ -132,6 +160,8 @@ export class VoiceSession {
   private release() { this.mic?.getTracks().forEach((t) => t.stop()); if (this.ctx && this.ctx.state !== 'closed') this.ctx.close(); }
   stop() {
     if (this.ended) return;
-    this.ended = true; this.flush(); this.ws?.close(); this.release(); this.on.state('idle');
+    this.ended = true;
+    if (this.localSpeech && 'speechSynthesis' in window) window.speechSynthesis.cancel();
+    this.flush(); this.ws?.close(); this.release(); this.on.state('idle');
   }
 }

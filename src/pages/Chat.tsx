@@ -6,7 +6,7 @@ import type { Health } from '../App';
 export default function Chat({ health, changed }: { health: Health; changed: () => void }) {
   const [convos, setConvos] = useState<Row[]>([]);
   const [current, setCurrent] = useState<string | null>(null);
-  const [messages, setMessages] = useState<{ role: string; content: string }[]>([]);
+  const [messages, setMessages] = useState<{ role: string; content: string; url?: string }[]>([]);
   const [text, setText] = useState(() => { try { const t = sessionStorage.getItem('jarvis:draft') ?? ''; sessionStorage.removeItem('jarvis:draft'); return t; } catch { return ''; } });
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
@@ -48,6 +48,7 @@ export default function Chat({ health, changed }: { health: Health; changed: () 
       if (!res.ok) throw new Error([body.error ?? `Server error ${res.status}`, ...(body.actions ?? []).map((a: string) => `Already done: ${a}`)].join(' '));
       setCurrent(body.conversationId);
       setMessages((m) => [...m, { role: 'assistant', content: [body.reply, ...body.actions.map((a: string) => `✓ ${a}`)].join('\n') }]);
+      if (body.spotifyDisplays?.length) setMessages((m) => [...m, ...body.spotifyDisplays.map((d: { text: string; url?: string }) => ({ role: 'assistant', content: d.text, url: d.url }))]);
       loadConvos();
     } catch (err) {
       setError((err as Error).message);
@@ -71,7 +72,7 @@ export default function Chat({ health, changed }: { health: Health; changed: () 
       </div>
       <section className="card chat" aria-live="polite">
         {!messages.length && <p className="muted">Try: “I need to finish my reading by Friday at 5pm” or “What is overdue?”</p>}
-        {messages.map((m, i) => <p key={i} className={`bubble ${m.role}`}>{m.content}</p>)}
+        {messages.map((m, i) => <p key={i} className={`bubble ${m.role}`}>{m.content}{m.url && <>{' '}<a href={m.url} target="_blank" rel="noreferrer">Open in Spotify</a></>}</p>)}
         {busy && <p className="bubble muted">Thinking…</p>}
         <div ref={end} />
       </section>

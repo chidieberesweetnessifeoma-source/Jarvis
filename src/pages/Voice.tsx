@@ -24,7 +24,7 @@ export default function Voice({ health, changed }: { health: Health; changed: ()
     const lines = s.lines; s.lines = [];
     const convo = await supabase!.from('conversations').insert({ title: `Voice, ${new Date().toLocaleString([], { dateStyle: 'medium', timeStyle: 'short' })}` }).select('id').single();
     const t = Date.now();
-    const result = convo.error ? convo : await supabase!.from('messages').insert(lines.filter((l) => l.content.trim()).map((l, i) => ({ conversation_id: convo.data.id, role: l.role, content: l.content, created_at: new Date(t + i).toISOString() })));
+    const result = convo.error ? convo : await supabase!.from('messages').insert(lines.filter((l) => l.content.trim() && !l.local).map((l, i) => ({ conversation_id: convo.data.id, role: l.role, content: l.content, created_at: new Date(t + i).toISOString() })));
     setNote(result.error ? `The transcript was not saved: ${result.error.message}` : 'Transcript saved to JARVIS Chat history.');
   }
 
@@ -81,7 +81,7 @@ export default function Voice({ health, changed }: { health: Health; changed: ()
       {note && <div className="banner" role="status">{note}</div>}
       <section className="card chat" aria-live="polite">
         {!lines.length && <p className="muted">The live transcript appears here.</p>}
-        {lines.map((l, i) => <p key={i} className={`bubble ${l.role}`}>{l.content}</p>)}
+        {lines.map((l, i) => <p key={i} className={`bubble ${l.role}`}>{l.content}{l.url && <>{' '}<a href={l.url} target="_blank" rel="noreferrer">Open in Spotify</a></>}</p>)}
         <div ref={end} />
       </section>
       {live && state !== 'connecting' && <form className="card row" onSubmit={type}>

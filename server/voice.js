@@ -47,9 +47,9 @@ export async function tool(req, res) {
     const who = await signedIn(req, res);
     if (!who) return;
     const { name, args, offset } = req.body ?? {};
-    const ctx = { actions: [], memory: (await loadMemory(who.sb)).memory, offset: Math.max(-840, Math.min(840, Number(offset) || 0)) };
+    const ctx = { actions: [], userId: who.user.id, memory: (await loadMemory(who.sb)).memory, offset: Math.max(-840, Math.min(840, Number(offset) || 0)) };
     const response = await runTool(who.sb, String(name), args ?? {}, ctx);
-    res.json({ response, actions: ctx.actions });
+    res.json({ response, actions: ctx.actions, ...(ctx.spotifyDisplays?.length && { spotifyDisplays: ctx.spotifyDisplays }) });
   } catch (e) {
     console.error('Tool failed:', e.message);
     res.status(500).json({ error: 'The action failed.' });

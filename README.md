@@ -46,3 +46,12 @@ Run `supabase/migrations/0002_files.sql` in Supabase > SQL Editor. It creates a 
 1. Run `supabase/migrations/0003_alerts.sql`.
 2. In JARVIS: Settings > Server setup > Create keys. Add the three values in Vercel and redeploy.
 3. Run the SQL the app shows, then tap **Turn on alerts**.
+
+## Spotify integration setup
+1. Create an app in the [Spotify Developer Dashboard](https://developer.spotify.com/dashboard). Enable Web API access and register the exact callback URL, such as `https://YOUR-APP/api/spotify/callback`. For local development use `http://127.0.0.1:5173/api/spotify/callback` and open the app at `http://127.0.0.1:5173`.
+2. In Supabase SQL Editor, run `supabase/migrations/0004_spotify.sql` once. It creates server-only connection and OAuth state tables.
+3. Set `SPOTIFY_CLIENT_ID`, `SPOTIFY_CLIENT_SECRET`, `SPOTIFY_REDIRECT_URI`, `SPOTIFY_TOKEN_KEY` and `SUPABASE_SERVICE_ROLE_KEY` in the server environment. Keep all five server-side. Generate the encryption key with `openssl rand -base64 32`. Keep it stable and secure. Changing it requires disconnecting and reconnecting accounts.
+4. In Spotify’s app settings, add authorized users under User Management if the app uses the Personal tier. Spotify requires Premium for playback control and for the app owner on that tier.
+5. Sign in to JARVIS, open Media, and select **Connect Spotify**. Approve the requested permissions. Open Spotify on a device and start playback to activate it before using the controls, Chat or Live Voice. Disconnect in Media to remove JARVIS’s stored credentials. You can also revoke access in Spotify’s account settings.
+
+Spotify controls operate on an active Spotify Connect device. Device support for volume control varies. Spotify metadata is displayed directly in JARVIS and kept out of Gemini tool responses and saved chat history. Live Voice reads the current track using an on-device speech voice when one is available. Otherwise, the details appear in the transcript.
