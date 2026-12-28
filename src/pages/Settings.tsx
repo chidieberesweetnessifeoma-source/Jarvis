@@ -2,6 +2,8 @@ import { useState, type FormEvent } from 'react';
 import type { Session } from '@supabase/supabase-js';
 import { db, supabase, TABLES } from '../lib/data';
 import { forget, pending } from '../lib/offline';
+import { disable } from '../lib/push';
+import AlertSettings from '../components/AlertSettings';
 import { useSettings } from '../lib/settings';
 import type { Health, Theme } from '../App';
 
@@ -27,7 +29,7 @@ export function Settings({ theme, setTheme, session, health }: { theme: Theme; s
           <p>Signed in as {session.user.email}</p>
           <form className="row" onSubmit={saveName}><input name="name" maxLength={80} required defaultValue={session.user.user_metadata?.display_name} aria-label="Display name" /><button>Save name</button></form>
           {msg && <p role="status">{msg}</p>}
-          <button onClick={() => (!pending(session.user.id).length || confirm('Some changes have not been sent yet. They stay on this device until you sign in again. Sign out?')) && supabase!.auth.signOut()}>Sign out</button>
+          <button onClick={async () => { if (pending(session.user.id).length && !confirm('Some changes have not been sent yet. They stay on this device until you sign in again. Sign out?')) return; await disable().catch(() => {}); await supabase!.auth.signOut(); }}>Sign out</button>
         </> : <p className="muted">Accounts need Supabase. You are in local mode.</p>}
       </section>
       {session && <section className="card"><h2>JARVIS permissions</h2>
@@ -35,6 +37,7 @@ export function Settings({ theme, setTheme, session, health }: { theme: Theme; s
         <p className="muted">Off by default. When on, figures you ask about are sent to Gemini's free tier, which may use and review them.</p>
         {error && <p role="alert">{error}</p>}
       </section>}
+      {session && <AlertSettings />}
       <section className="card"><h2>Connected services</h2><ul>
         <li>Supabase: {supabase ? 'Connected' : 'Not configured'}</li>
         <li>Gemini key on server: {typeof health === 'object' ? (health.aiKey ? 'Present' : 'Not configured') : health === 'checking' ? 'Checking…' : 'Server unreachable'}</li>

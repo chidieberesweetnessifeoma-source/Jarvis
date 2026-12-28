@@ -17,6 +17,7 @@ Day-to-day use: see [USER_GUIDE.md](USER_GUIDE.md). Database check: `supabase/se
 | Phase 6: finance, goals, habits, achievements | Owner confirmed it works |
 | Phase 7: Automation Centre (Apple Shortcuts) and Media Centre | Owner confirmed a timer shortcut works on iPad |
 | Offline saving | Tested in a desktop browser; not yet on iPad |
+| Alerts while the app is closed (web push) | Tested with stand-ins; needs owner setup, not yet tried on iPad |
 | Phase 8: deployment checks and documentation | Security headers and guide done; live database check passed |
 
 ## Setup stage 1: database (works in Safari on iPad)
@@ -40,3 +41,8 @@ Finally, open it in Safari on the iPad: Share > Add to Home Screen.
 
 ## File storage setup (once)
 Run `supabase/migrations/0002_files.sql` in Supabase > SQL Editor. It creates a private `files` bucket (10 MB per file) that each user can only access inside their own folder.
+
+## Alerts setup (once)
+1. Run `supabase/migrations/0003_alerts.sql`.
+2. In JARVIS: Settings > Server setup > Create keys. Add the three values in Vercel and redeploy.
+3. Run the SQL the app shows, then tap **Turn on alerts**.

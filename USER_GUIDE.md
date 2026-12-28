@@ -27,7 +27,7 @@ Open the address in Chrome or Safari, tap **Share**, then **Add to Home Screen**
 - **Offline:** after you have opened JARVIS once with internet, you can view your saved data and add, edit or delete records without it. Changes are sent when JARVIS is open and the connection returns. Chat, voice, files, settings and your account still need internet.
 - If you edit the same record on two devices while one is offline, the change sent last wins.
 - A copy of your data is kept on the device for offline use. Signing out removes it. Keep your iPad locked with a passcode.
-- Reminders only alert while JARVIS is open. For a sure alert, use **Add to Apple Calendar**.
+- **Alerts when closed** work after the one-time setup in Settings, on devices where you tap **Turn on alerts** (on iPad, from the Home Screen app). They need internet. Delivery is not guaranteed, so for exams also use **Add to Apple Calendar**.
 - A web app cannot control the iPad. Shortcuts run only after you tap.
 - Spotify is not connected.
 - JARVIS can be wrong. Check cases, statutes, dates and grades yourself.
