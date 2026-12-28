@@ -33,4 +33,6 @@ test('JARVIS has no finance access until the owner allows it', async () => {
   expect(written).toHaveLength(0);
   expect(await runTool(sb({ jarvisFinance: true }), 'add_transaction', args, { actions: [], memory: true, offset: 0 })).toEqual({ saved: true });
   expect(written[0]).toMatchObject({ amount: 500, category: 'Other' });
+  await runTool(sb({ jarvisFinance: true }), 'add_transaction', { kind: 'expense', amount: 5, category: 'Food' }, { actions: [], memory: true, offset: 0 });
+  expect(written[1]).toMatchObject({ category: 'Food' });
 });

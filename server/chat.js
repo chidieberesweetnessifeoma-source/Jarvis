@@ -1,6 +1,6 @@
 import { createClient } from '@supabase/supabase-js';
 import { followUp } from '../shared/dates.js';
-import { CATEGORIES, INCOME_CATEGORIES, monthReport } from '../shared/money.js';
+import { CATEGORIES as SPENDING, INCOME_CATEGORIES, monthReport } from '../shared/money.js';
 import { streak } from '../shared/habits.js';
 import { gradeReport } from '../shared/grades.js';
 
@@ -198,7 +198,7 @@ export async function runTool(sb, name, args, ctx) {
     if (name === 'add_transaction') {
       const amount = Math.round(Number(args.amount) * 100) / 100, kind = args.kind;
       if (!['income', 'expense'].includes(kind) || !(amount > 0 && amount < 1e10)) return { error: 'A type and an amount above zero are required.' };
-      const list = kind === 'income' ? INCOME_CATEGORIES : CATEGORIES;
+      const list = kind === 'income' ? INCOME_CATEGORIES : SPENDING;
       const category = list.includes(args.category) ? args.category : 'Other';
       must(await sb.from('transactions').insert({ kind, amount, category, note: args.note ? String(args.note).slice(0, 200) : null, occurred_on: day() }));
       ctx.actions.push(`${kind === 'income' ? 'Income' : 'Expense'} saved: ${amount} ${prefs.currency ?? 'NGN'}, ${category}`);
