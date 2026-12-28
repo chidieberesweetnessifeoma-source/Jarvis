@@ -12,8 +12,9 @@
 | Live voice (Phase 3, Gemini Live) | Tested with a simulated voice server; not yet with real Gemini or an iPad |
 | Phase 4: tasks, daily planner, calendar, reminders, notes | Tested in a browser in local mode; new JARVIS actions not yet tried with real Gemini |
 | Phase 5: courses, timetable, assignments, exams, Study Mode, GPA, files | Tested automatically; owner confirmed upload and summaries work |
-| Phase 6: finance, goals, habits, achievements | Tested in a browser in local mode; JARVIS actions not yet tried with real Gemini |
-| Phases 7 and 8 | Not built |
+| Phase 6: finance, goals, habits, achievements | Owner confirmed it works |
+| Phase 7: Automation Centre (Apple Shortcuts) and Media Centre | Tested in a desktop browser; Shortcuts not yet tried on a real iPad |
+| Phase 8: deployment checks and documentation | Not finished |
 
 ## Setup stage 1: database (works in Safari on iPad)
 1. Go to supabase.com, sign up, and create a project on the Free plan. Save the database password somewhere safe.

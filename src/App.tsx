@@ -17,7 +17,9 @@ import Academic from './pages/Academic';
 import Files from './pages/Files';
 import Finance from './pages/Finance';
 import Goals from './pages/Goals';
-import Pending from './pages/Pending';
+import Automation from './pages/Automation';
+import Media from './pages/Media';
+import { readCallback } from './lib/shortcuts';
 import { Security, Settings } from './pages/Settings';
 
 const ICONS = { command: LayoutDashboard, chat: MessageSquare, voice: Mic, daily: Activity, academic: GraduationCap, calendar: Calendar,
@@ -57,7 +59,7 @@ function Shell({ session }: { session: Session | null }) {
   const [health, setHealth] = useState<Health>('checking');
 
   const reload = useCallback(async () => {
-    const tables = ['tasks', 'calendar_events', 'assignments', 'study_sessions', 'personal_goals', 'reminders', 'notes', 'folders', 'courses', 'timetable_events', 'examinations', 'grades', 'uploaded_files', 'transactions', 'budgets', 'savings_goals', 'habits', 'habit_logs'];
+    const tables = ['tasks', 'calendar_events', 'assignments', 'study_sessions', 'personal_goals', 'reminders', 'notes', 'folders', 'courses', 'timetable_events', 'examinations', 'grades', 'uploaded_files', 'transactions', 'budgets', 'savings_goals', 'habits', 'habit_logs', 'automations', 'automation_logs'];
     try {
       const rows = await Promise.all(tables.map((t) => db.list(t)));
       setData(Object.fromEntries(tables.map((t, i) => [t, rows[i]])));
@@ -73,6 +75,13 @@ function Shell({ session }: { session: Session | null }) {
   }, [reload]);
 
   useEffect(() => { reload(); }, [reload]);
+  // Shortcuts opens JARVIS again with the outcome of a run.
+  useEffect(() => {
+    const back = readCallback(location.search);
+    if (!back) return;
+    history.replaceState(null, '', location.pathname + location.hash);
+    act(() => db.update('automation_logs', back.run, { status: back.status, detail: back.detail }));
+  }, [act]);
   useEffect(() => {
     fetch('/api/health').then((r) => (r.ok ? r.json() : Promise.reject())).then((j) => setHealth({ aiKey: !!j.aiKey })).catch(() => setHealth('offline'));
     const onHash = () => { setPage(fromHash()); setMenu(false); };
@@ -123,13 +132,15 @@ function Shell({ session }: { session: Session | null }) {
           : page === 'files' ? <Files files={data.uploaded_files ?? []} act={act} />
           : page === 'finance' ? <Finance data={data} act={act} />
           : page === 'goals' ? <Goals data={data} act={act} />
+          : page === 'automation' ? <Automation data={data} act={act} />
+          : page === 'media' ? <Media />
           : page === 'daily' ? <Daily data={data} act={act} />
           : page === 'calendar' ? <CalendarPage data={data} act={act} />
           : page === 'notes' ? <Notes data={data} act={act} />
           : page === 'voice' ? <Voice health={health} changed={reload} />
           : page === 'memory' ? <Memory userId={session?.user.id} />
           : page === 'security' ? <Security session={session} />
-          : <Pending id={page} />}
+          : null}
       </main>
     </div>
   );

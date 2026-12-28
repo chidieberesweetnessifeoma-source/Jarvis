@@ -37,7 +37,8 @@ export function Settings({ theme, setTheme, session, health }: { theme: Theme; s
       <section className="card"><h2>Connected services</h2><ul>
         <li>Supabase: {supabase ? 'Connected' : 'Not configured'}</li>
         <li>Gemini key on server: {typeof health === 'object' ? (health.aiKey ? 'Present' : 'Not configured') : health === 'checking' ? 'Checking…' : 'Server unreachable'}</li>
-        <li>Apple Shortcuts, Calendar, Reminders, Spotify, Notion: Not connected</li>
+        <li>Apple Shortcuts: run by you from the Automation Centre</li>
+        <li>Spotify, Notion: Not connected. Apple Calendar: file export only</li>
       </ul><p className="muted">Memory is controlled in the Memory Centre. Voice and notification settings appear when those features are built.</p></section>
     </div>
   );
