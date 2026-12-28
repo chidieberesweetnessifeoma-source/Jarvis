@@ -1,6 +1,7 @@
 import { useState, type FormEvent } from 'react';
 import type { Session } from '@supabase/supabase-js';
 import { db, supabase, TABLES } from '../lib/data';
+import { forget, pending } from '../lib/offline';
 import { useSettings } from '../lib/settings';
 import type { Health, Theme } from '../App';
 
@@ -26,7 +27,7 @@ export function Settings({ theme, setTheme, session, health }: { theme: Theme; s
           <p>Signed in as {session.user.email}</p>
           <form className="row" onSubmit={saveName}><input name="name" maxLength={80} required defaultValue={session.user.user_metadata?.display_name} aria-label="Display name" /><button>Save name</button></form>
           {msg && <p role="status">{msg}</p>}
-          <button onClick={() => supabase!.auth.signOut()}>Sign out</button>
+          <button onClick={() => (!pending(session.user.id).length || confirm('Some changes have not been sent yet. They stay on this device until you sign in again. Sign out?')) && supabase!.auth.signOut()}>Sign out</button>
         </> : <p className="muted">Accounts need Supabase. You are in local mode.</p>}
       </section>
       {session && <section className="card"><h2>JARVIS permissions</h2>
@@ -65,6 +66,7 @@ export function Security({ session }: { session: Session | null }) {
     const question = session ? 'Permanently delete your account and all its data?' : 'Delete all JARVIS data in this browser?';
     if (!confirm(question) || prompt('Type DELETE to confirm') !== 'DELETE') return;
     if (session) {
+      if (!navigator.onLine) return setMsg('Connect to the internet to delete your account.');
       const files = await supabase!.from('uploaded_files').select('storage_path');
       if (files.error) return setMsg(`Deletion failed: ${files.error.message}`);
       if (files.data.length) {
@@ -73,6 +75,7 @@ export function Security({ session }: { session: Session | null }) {
       }
       const { error } = await supabase!.rpc('delete_own_account');
       if (error) return setMsg(`Deletion failed: ${error.message}`);
+      forget(session.user.id, true);
       await supabase!.auth.signOut({ scope: 'local' });
     } else {
       TABLES.forEach((t) => localStorage.removeItem(`jarvis:${t}`));

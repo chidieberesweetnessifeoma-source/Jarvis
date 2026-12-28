@@ -16,7 +16,8 @@ Day-to-day use: see [USER_GUIDE.md](USER_GUIDE.md). Database check: `supabase/se
 | Phase 5: courses, timetable, assignments, exams, Study Mode, GPA, files | Tested automatically; owner confirmed upload and summaries work |
 | Phase 6: finance, goals, habits, achievements | Owner confirmed it works |
 | Phase 7: Automation Centre (Apple Shortcuts) and Media Centre | Owner confirmed a timer shortcut works on iPad |
-| Phase 8: deployment checks and documentation | Security headers and guide done; live database check awaiting owner |
+| Offline saving | Tested in a desktop browser; not yet on iPad |
+| Phase 8: deployment checks and documentation | Security headers and guide done; live database check passed |
 
 ## Setup stage 1: database (works in Safari on iPad)
 1. Go to supabase.com, sign up, and create a project on the Free plan. Save the database password somewhere safe.

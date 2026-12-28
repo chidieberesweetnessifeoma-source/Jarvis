@@ -1,4 +1,5 @@
 import { createClient, type SupabaseClient } from '@supabase/supabase-js';
+import { applyOps, cached, cacheRows, enqueue, flush, outcome, pending, type Op, type Outcome } from './offline';
 
 const url = import.meta.env?.VITE_SUPABASE_URL;
 const key = import.meta.env?.VITE_SUPABASE_PUBLISHABLE_KEY;
@@ -17,32 +18,73 @@ function writeLocal(t: string, rows: Row[]) {
   try { localStorage.setItem(k(t), JSON.stringify(rows)); }
   catch { throw new Error('This browser refused to save. Private browsing or full storage can cause this.'); }
 }
-function check<T>(r: { data: T; error: { message: string } | null }): T {
-  if (r.error) throw new Error(r.error.message);
-  return r.data;
+// Who the device copy belongs to. Set from the sign-in state before any data is read.
+let userId = '';
+export const setUser = (id: string) => { userId = id; };
+const limit = () => AbortSignal.timeout(12_000); // a weak signal must not hang the app
+
+async function send(op: Op): Promise<Outcome> {
+  // Without a live session the request would be refused, so wait.
+  const { data } = await supabase!.auth.getSession();
+  if (data.session?.user.id !== userId) return 'retry';
+  const table = supabase!.from(op.table);
+  const request = op.type === 'insert' ? table.insert({ ...op.values, id: op.id }) : op.type === 'update' ? table.update(op.values!).eq('id', op.id) : table.delete().eq('id', op.id);
+  return outcome(await request.abortSignal(limit()), op.type);
 }
+export const sync = () => (supabase && userId ? flush(userId, send) : Promise.resolve(0));
+
+/** Saves now if possible; otherwise keeps the change on the device to send later. Order is always preserved. */
+async function write(op: Op) {
+  if (!pending(userId).length && navigator.onLine) {
+    const result = await send(op);
+    if (result === 'done') {
+      const rows = cached<Row[]>(userId, op.table);
+      if (rows) cacheRows(userId, op.table, applyOps(rows, op.table, [op]));
+      return;
+    }
+    if (result !== 'retry') throw new Error(result.failed);
+  }
+  enqueue(userId, op);
+  dispatchEvent(new Event('jarvis:queue'));
+  if (navigator.onLine) await sync();
+}
+const op = (type: Op['type'], table: string, id: string, values?: Record<string, unknown>): Op => ({ type, table, id, values, at: new Date().toISOString() });
 
 /** One interface for both modes: Supabase when configured, this device otherwise. */
 export const db = {
   async list(t: string): Promise<Row[]> {
     if (!supabase) return readLocal(t);
+    const fromDevice = (reason: string) => {
+      const rows = cached<Row[]>(userId, t);
+      const queued = pending(userId);
+      if (!rows && !queued.some((o) => o.table === t) && navigator.onLine) throw new Error(reason);
+      return applyOps(rows ?? [], t, queued) as Row[];
+    };
+    if (!navigator.onLine) return fromDevice('You are offline.');
     const all: Row[] = [];
-      for (;;) {
-        const page = check(await supabase.from(t).select('*').order('created_at', { ascending: false }).order(t === 'preferences' ? 'user_id' : 'id').range(all.length, all.length + 999)) as Row[];
-        all.push(...page);
-        if (page.length < 1000) return all;
+    for (;;) {
+      const r = await supabase.from(t).select('*').order('created_at', { ascending: false }).order(t === 'preferences' ? 'user_id' : 'id').range(all.length, all.length + 999).abortSignal(limit());
+      if (r.error) {
+        if (outcome(r, 'update') === 'retry') return fromDevice(r.error.message);
+        throw new Error(r.error.message);
       }
+      all.push(...(r.data as Row[]));
+      if (r.data.length < 1000) break;
+    }
+    cacheRows(userId, t, all);
+    return applyOps(all, t, pending(userId)) as Row[];
   },
   async insert(t: string, values: Record<string, unknown>) {
-    if (supabase) return void check(await supabase.from(t).insert(values));
+    // The id is chosen here so that sending the same change twice cannot create two rows.
+    if (supabase) return write(op('insert', t, String(values.id ?? crypto.randomUUID()), values));
     writeLocal(t, [{ id: crypto.randomUUID(), created_at: new Date().toISOString(), completed_at: null, ...values }, ...readLocal(t)]);
   },
   async update(t: string, id: string, values: Record<string, unknown>) {
-    if (supabase) return void check(await supabase.from(t).update(values).eq('id', id));
+    if (supabase) return write(op('update', t, id, values));
     writeLocal(t, readLocal(t).map((r) => (r.id === id ? { ...r, ...values } : r)));
   },
   async remove(t: string, id: string) {
-    if (supabase) return void check(await supabase.from(t).delete().eq('id', id));
+    if (supabase) return write(op('remove', t, id));
     writeLocal(t, readLocal(t).filter((r) => r.id !== id));
   },
 };

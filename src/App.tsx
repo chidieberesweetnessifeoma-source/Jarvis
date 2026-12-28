@@ -1,7 +1,9 @@
 import { useCallback, useEffect, useState } from 'react';
 import type { Session } from '@supabase/supabase-js';
 import { Activity, Bot, Brain, Calendar, CheckSquare, FileText, Folder, GraduationCap, LayoutDashboard, Menu, MessageSquare, Mic, Music, Settings as Cog, Shield, Target, Wallet, Zap } from 'lucide-react';
-import { db, supabase, type Row } from './lib/data';
+import { db, setUser, supabase, sync, type Row } from './lib/data';
+import { clearFailed, failed, forget, pending } from './lib/offline';
+import SyncBar from './components/SyncBar';
 import { SECTIONS, type SectionId } from './lib/logic';
 import Auth, { NewPassword } from './pages/Auth';
 import CommandCentre from './pages/CommandCentre';
@@ -29,6 +31,9 @@ export type Health = 'checking' | 'offline' | { aiKey: boolean };
 const fromHash = (): SectionId => SECTIONS.find(([id]) => id === location.hash.slice(2))?.[0] ?? 'command';
 const stored = (k: string) => { try { return localStorage.getItem(k); } catch { return null; } };
 
+const LAST = 'jarvis:last-user';
+const readLast = (): Session | null => { try { return JSON.parse(localStorage.getItem(LAST) || 'null'); } catch { return null; } };
+
 export default function App() {
   const [session, setSession] = useState<Session | null>(null);
   const [ready, setReady] = useState(!supabase);
@@ -38,7 +43,11 @@ export default function App() {
     if (!supabase) return;
     const { data } = supabase.auth.onAuthStateChange((event, s) => {
       if (event === 'PASSWORD_RECOVERY') setRecovering(true);
-      setSession(s); setReady(true);
+      // Offline, an expired sign-in cannot be renewed. Keep showing the last user's device copy.
+      const last = readLast();
+      if (event === 'SIGNED_OUT') { if (last) forget(last.user.id); localStorage.removeItem(LAST); }
+      else if (s) try { localStorage.setItem(LAST, JSON.stringify({ user: { id: s.user.id, email: s.user.email, user_metadata: s.user.user_metadata } })); } catch { /* offline start unavailable */ }
+      setSession(s ?? (!navigator.onLine && event !== 'SIGNED_OUT' ? last : null)); setReady(true);
     });
     return () => data.subscription.unsubscribe();
   }, []);
@@ -46,6 +55,7 @@ export default function App() {
   if (!ready) return <p className="center">Loading…</p>;
   if (supabase && !session) return <Auth />;
   if (recovering) return <NewPassword done={() => setRecovering(false)} />;
+  setUser(session?.user.id ?? '');
   return <Shell key={session?.user.id ?? 'local'} session={session} />;
 }
 
@@ -57,6 +67,7 @@ function Shell({ session }: { session: Session | null }) {
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(true);
   const [health, setHealth] = useState<Health>('checking');
+  const [, setTick] = useState(0); // redraws the offline banner
 
   const reload = useCallback(async () => {
     const tables = ['tasks', 'calendar_events', 'assignments', 'study_sessions', 'personal_goals', 'reminders', 'notes', 'folders', 'courses', 'timetable_events', 'examinations', 'grades', 'uploaded_files', 'transactions', 'budgets', 'savings_goals', 'habits', 'habit_logs', 'automations', 'automation_logs'];
@@ -75,6 +86,16 @@ function Shell({ session }: { session: Session | null }) {
   }, [reload]);
 
   useEffect(() => { reload(); }, [reload]);
+  // Send anything saved offline: on start, when the connection returns, and when the app is reopened.
+  useEffect(() => {
+    const retry = () => { if (navigator.onLine) sync().then((n) => { if (n) reload(); setTick((x) => x + 1); }); };
+    const changed = () => setTick((x) => x + 1);
+    const visible = () => { if (document.visibilityState === 'visible') retry(); };
+    retry();
+    const timer = setInterval(() => { if (session && pending(session.user.id).length) retry(); }, 30_000);
+    addEventListener('online', retry); addEventListener('offline', changed); addEventListener('jarvis:queue', changed); document.addEventListener('visibilitychange', visible);
+    return () => { clearInterval(timer); removeEventListener('online', retry); removeEventListener('offline', changed); removeEventListener('jarvis:queue', changed); document.removeEventListener('visibilitychange', visible); };
+  }, [reload, session]);
   // Shortcuts opens JARVIS again with the outcome of a run.
   useEffect(() => {
     const back = readCallback(location.search);
@@ -121,6 +142,8 @@ function Shell({ session }: { session: Session | null }) {
       <main>
         {!supabase && <div className="banner">Local mode: there is no sign-in, and data stays in this browser only. Connect Supabase to protect and sync it.</div>}
         {error && <div className="banner bad" role="alert">{error} <button onClick={reload}>Retry</button></div>}
+        {session && <SyncBar online={navigator.onLine} waiting={pending(session.user.id).length} failed={failed(session.user.id)}
+          retry={() => sync().then(() => { reload(); setTick((x) => x + 1); })} dismiss={() => { clearFailed(session.user.id); setTick((x) => x + 1); }} />}
         {!loading && <Alerts data={data} act={act} />}
         {page !== 'command' && <h1>{title}</h1>}
         {loading ? <p>Loading your data…</p>

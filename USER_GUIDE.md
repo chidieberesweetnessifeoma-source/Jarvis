@@ -24,7 +24,9 @@ Open the address in Chrome or Safari, tap **Share**, then **Add to Home Screen**
 | Settings / Security | Theme, finance permission, export data, delete account |
 
 ## Limits to know
-- Saving and loading need internet.
+- **Offline:** after you have opened JARVIS once with internet, you can view your saved data and add, edit or delete records without it. Changes are sent when JARVIS is open and the connection returns. Chat, voice, files, settings and your account still need internet.
+- If you edit the same record on two devices while one is offline, the change sent last wins.
+- A copy of your data is kept on the device for offline use. Signing out removes it. Keep your iPad locked with a passcode.
 - Reminders only alert while JARVIS is open. For a sure alert, use **Add to Apple Calendar**.
 - A web app cannot control the iPad. Shortcuts run only after you tap.
 - Spotify is not connected.
