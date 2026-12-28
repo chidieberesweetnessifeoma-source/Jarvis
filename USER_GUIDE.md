@@ -1,0 +1,48 @@
+# JARVIS user guide
+
+App: https://jarvis-psi-blush.vercel.app
+
+## Install on iPad
+Open the address in Chrome or Safari, tap **Share**, then **Add to Home Screen**. To get a new version, close JARVIS fully and open it again.
+
+## What each section does
+| Section | Use it to |
+|---|---|
+| Command Centre | See today at a glance, type or dictate a quick command, get a briefing |
+| JARVIS Chat | Ask questions, have JARVIS save tasks, events, notes, classes, goals |
+| Live Voice Assistant | Talk with JARVIS; allow the microphone when asked |
+| Daily Assistant | Agenda, week ahead, end-of-day review |
+| Academic Intelligence | Courses, timetable, assignments, exams, Study Mode, GPA |
+| Calendar / Task Manager | Events, reminders, tasks |
+| Notes and Knowledge | Notes, folders, tags, attachments |
+| Personal Finance | Income, expenses, budgets, savings; export CSV |
+| Goals and Habits | Goals, streaks, achievements |
+| Automation Centre | Run your Apple Shortcuts |
+| File Manager | Upload (10 MB), open, summarise. Word files cannot be summarised |
+| Media Centre | Save music and video links |
+| Memory Centre | See, edit, delete or switch off what JARVIS remembers |
+| Settings / Security | Theme, finance permission, export data, delete account |
+
+## Limits to know
+- Saving and loading need internet.
+- Reminders only alert while JARVIS is open. For a sure alert, use **Add to Apple Calendar**.
+- A web app cannot control the iPad. Shortcuts run only after you tap.
+- Spotify is not connected.
+- JARVIS can be wrong. Check cases, statutes, dates and grades yourself.
+
+## Privacy
+- Chat, voice, file summaries and anything JARVIS reads for you go to Google's Gemini free tier, which may use and review it. Do not put confidential material in them.
+- Finance access for JARVIS is off unless you turn it on in Settings. Turn it off again the same way.
+- Never enter passwords, PINs or card numbers.
+
+## Keep a backup
+**Security and Privacy > Export my data** once a month. The export lists your files but does not contain them, so keep your own copies.
+
+## If something goes wrong
+| Problem | Try |
+|---|---|
+| Old screen after an update | Close JARVIS fully and reopen |
+| "Session expired" | Sign out, sign in |
+| AI says it is busy or over limit | The free daily or minute limit is reached; wait and try again |
+| No sound or microphone in Live Voice | Allow the microphone in iPad Settings, then restart the conversation |
+| Nothing loads | Check internet; a free Supabase project pauses after a period of no use and can be resumed in the Supabase dashboard |

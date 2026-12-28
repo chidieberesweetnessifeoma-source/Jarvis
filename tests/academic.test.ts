@@ -60,6 +60,9 @@ test('file storage migration keeps each user in their own folder', async () => {
   await db.exec(`insert into storage.objects values ('files', '${A}/a.pdf')`);
   await db.exec(`insert into assignments (id, title) values ('${A}', 'Moot brief')`);
   await db.exec(`insert into uploaded_files (name, storage_path, assignment_id) values ('a.pdf', '${A}/a.pdf', '${A}')`);
+  await db.exec('reset role');
+  const checks = await db.query(readFileSync('supabase/security_check.sql', 'utf8'));
+  expect(checks.rows.map((r: any) => r.result)).toEqual(['OK', 'OK', 'OK', 'OK', 'OK']);
   await as(B);
   expect((await db.query('select * from storage.objects')).rows).toHaveLength(0);
   await expect(db.exec(`insert into storage.objects values ('files', '${A}/forged.pdf')`)).rejects.toThrow();
