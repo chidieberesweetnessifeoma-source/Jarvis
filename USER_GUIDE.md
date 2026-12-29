@@ -29,7 +29,7 @@ Open the address in Chrome or Safari, tap **Share**, then **Add to Home Screen**
 - A copy of your data is kept on the device for offline use. Signing out removes it. Keep your iPad locked with a passcode.
 - **Alerts when closed** work after the one-time setup in Settings, on devices where you tap **Turn on alerts** (on iPad, from the Home Screen app). They need internet. Delivery is not guaranteed, so for exams also use **Add to Apple Calendar**.
 - A web app cannot control the iPad. Shortcuts run only after you tap.
-- Spotify controls (Media page) need your own Spotify app, Premium, and the Spotify app open on a device. Buttons only; voice and chat cannot control Spotify yet. Spotify asks you to sign in again from time to time (about every six months).
+- Spotify controls (Media page) need your own Spotify app, Premium, and the Spotify app open on a device. You can also ask in chat or voice: play a song, artist, album or playlist, add to queue, pause, skip, volume, shuffle, repeat, switch device. iPad volume may only change with its own buttons. Spotify asks you to sign in again from time to time (about every six months).
 - JARVIS can be wrong. Check cases, statutes, dates and grades yourself.
 
 ## Privacy

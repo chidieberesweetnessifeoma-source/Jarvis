@@ -1,4 +1,5 @@
 import { TOOLS, runTool, systemPrompt, signedIn, loadMemory, cleanOffset } from './chat.js';
+import { spotifyToken } from './spotify.js';
 
 const MODEL = () => process.env.GEMINI_LIVE_MODEL || 'gemini-4-live';
 
@@ -47,7 +48,7 @@ export async function tool(req, res) {
     const who = await signedIn(req, res);
     if (!who) return;
     const { name, args, offset } = req.body ?? {};
-    const ctx = { actions: [], memory: (await loadMemory(who.sb)).memory, offset: Math.max(-840, Math.min(840, Number(offset) || 0)) };
+    const ctx = { actions: [], memory: (await loadMemory(who.sb)).memory, offset: Math.max(-840, Math.min(840, Number(offset) || 0)), spotify: spotifyToken(req) };
     const response = await runTool(who.sb, String(name), args ?? {}, ctx);
     res.json({ response, actions: ctx.actions });
   } catch (e) {

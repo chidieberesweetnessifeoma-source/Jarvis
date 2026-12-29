@@ -2,6 +2,7 @@ import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { Trash2 } from 'lucide-react';
 import { supabase, type Row } from '../lib/data';
 import type { Health } from '../App';
+import { spotifyHeader } from '../lib/spotify';
 
 export default function Chat({ health, changed }: { health: Health; changed: () => void }) {
   const [convos, setConvos] = useState<Row[]>([]);
@@ -42,7 +43,7 @@ export default function Chat({ health, changed }: { health: Health; changed: () 
       const { data } = await supabase!.auth.getSession();
       const min = -new Date().getTimezoneOffset();
       const offset = `${min < 0 ? '-' : '+'}${String(Math.floor(Math.abs(min) / 60)).padStart(2, '0')}:${String(Math.abs(min) % 60).padStart(2, '0')}`;
-      const res = await fetch('/api/chat', { method: 'POST', headers: { 'content-type': 'application/json', Authorization: `Bearer ${data.session?.access_token}` }, body: JSON.stringify({ message, conversationId: current, offset }) });
+      const res = await fetch('/api/chat', { method: 'POST', headers: { 'content-type': 'application/json', Authorization: `Bearer ${data.session?.access_token}`, ...(await spotifyHeader(data.session?.user.id ?? '')) }, body: JSON.stringify({ message, conversationId: current, offset }) });
       const body = await res.json().catch(() => ({}));
       if (body.actions?.length) changed();
       if (!res.ok) throw new Error([body.error ?? `Server error ${res.status}`, ...(body.actions ?? []).map((a: string) => `Already done: ${a}`)].join(' '));

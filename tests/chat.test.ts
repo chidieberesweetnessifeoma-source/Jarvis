@@ -70,3 +70,8 @@ test('file study reads the stored file and refuses types it cannot read', async 
   expect(sent[0].tools).toBeUndefined();
   expect((await study('doc1')).status).toBe(415);
 });
+
+test('chat tools refuse Spotify when the browser sent no token', async () => {
+  const res = await fetch(`${base}/api/tool`, { method: 'POST', headers: { 'content-type': 'application/json', authorization: 'Bearer t' }, body: JSON.stringify({ name: 'spotify_status' }) });
+  expect((await res.json()).response.error).toContain('not connected');
+});

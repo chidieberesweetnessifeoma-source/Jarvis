@@ -108,3 +108,9 @@ export const spotify = (user: string) => ({
     return (r?.items ?? []).filter(Boolean).map((p: any) => ({ uri: p.uri, name: p.name }));
   },
 });
+
+/** Lets JARVIS chat and voice control Spotify: empty when not connected. */
+export async function spotifyHeader(user: string): Promise<Record<string, string>> {
+  if (!connected(user)) return {};
+  try { return { 'x-spotify-token': await accessToken(user) }; } catch { return {}; }
+}

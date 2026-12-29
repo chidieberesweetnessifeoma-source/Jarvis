@@ -3,6 +3,7 @@ import { Mic, MicOff, PhoneOff, Square } from 'lucide-react';
 import { supabase } from '../lib/data';
 import { VoiceSession, type Line, type State } from '../lib/voice';
 import type { Health } from '../App';
+import { spotifyHeader } from '../lib/spotify';
 
 const LABEL: Record<State, string> = { idle: 'Not connected', connecting: 'Connecting…', listening: 'Listening', thinking: 'Thinking…', speaking: 'Speaking' };
 
@@ -44,7 +45,7 @@ export default function Voice({ health, changed }: { health: Health; changed: ()
       lines: setLines, error: setError, changed,
       authorise: async () => {
         const { data } = await supabase!.auth.getSession();
-        return { 'content-type': 'application/json', Authorization: `Bearer ${data.session?.access_token}` };
+        return { 'content-type': 'application/json', Authorization: `Bearer ${data.session?.access_token}`, ...(await spotifyHeader(data.session?.user.id ?? '')) };
       },
     });
     session.current = s;

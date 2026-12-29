@@ -56,3 +56,24 @@ test('commands send the right request and explain failures', async () => {
   net.mockResolvedValueOnce(reply({ error: { reason: 'NO_ACTIVE_DEVICE' } }, 404));
   await expect(spotify('u1').next()).rejects.toThrow('No active Spotify device');
 });
+
+const reply2 = (body: unknown) => async () => reply(body);
+test('JARVIS plays, queues and controls with the token sent by the browser', async () => {
+  const { runSpotify } = await import('../server/spotify.js');
+  const ctx = { actions: [] as string[] };
+  expect(await runSpotify('', 'spotify_play', {}, ctx)).toHaveProperty('error');
+  expect(net).not.toHaveBeenCalled();
+  const devices = { devices: [{ id: 'd1', name: 'My iPad', is_active: false }] };
+  net.mockImplementationOnce(reply2(devices))
+    .mockImplementationOnce(reply2({ tracks: { items: [{ uri: 'spotify:track:9', name: 'Hello', artists: [{ name: 'Adele' }] }] } }))
+    .mockImplementationOnce(async () => reply(null, 204));
+  expect(await runSpotify('T', 'spotify_play', { query: 'hello adele' }, ctx)).toEqual({ done: true, result: 'playing Hello by Adele on My iPad' });
+  expect(net.mock.calls[2][0]).toContain('/me/player/play?device_id=d1');
+  net.mockImplementationOnce(async () => reply(null, 204));
+  expect(await runSpotify('T', 'spotify_control', { command: 'volume', value: '40%' }, ctx)).toMatchObject({ done: true });
+  expect(net.mock.calls[3][0]).toContain('volume_percent=40');
+  net.mockImplementationOnce(async () => reply({ error: { reason: 'VOLUME_CONTROL_DISALLOW' } }, 403));
+  expect((await runSpotify('T', 'spotify_control', { command: 'volume', value: '40' }, ctx)).error).toContain('volume buttons');
+  expect((await runSpotify('T', 'spotify_control', { command: 'volume', value: 'loud' }, ctx)).error).toContain('0 to 100');
+  expect(ctx.actions).toHaveLength(2);
+});
