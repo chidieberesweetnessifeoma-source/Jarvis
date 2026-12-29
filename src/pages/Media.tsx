@@ -1,10 +1,11 @@
 import { type FormEvent, useState } from 'react';
 import { useSettings } from '../lib/settings';
+import SpotifyPlayer from '../components/SpotifyPlayer';
 
 type Link = { title: string; url: string; playlist: string };
 export const safeLink = (url: string) => /^(https:\/\/|spotify:|music:)/i.test(url);
 
-export default function Media() {
+export default function Media({ user, notice }: { user: string; notice: string }) {
   const { settings, save, error } = useSettings();
   const [problem, setProblem] = useState('');
   const links: Link[] = settings.media ?? [];
@@ -25,6 +26,7 @@ export default function Media() {
   return (
     <>
       {error && <div className="banner bad" role="alert">{error}</div>}
+      <SpotifyPlayer user={user} notice={notice} clientId={settings.spotifyClientId ?? ''} saveClientId={(id) => save({ spotifyClientId: id })} />
       <section className="card"><h2>Add a media link</h2>
         <p className="muted">Paste a share link from Spotify, Apple Music, YouTube or any site. It opens in that app or the browser.</p>
         <form className="row" onSubmit={add}>
@@ -43,9 +45,7 @@ export default function Media() {
         <textarea name="prefs" rows={3} maxLength={500} key={settings.musicPreferences} defaultValue={settings.musicPreferences} placeholder="e.g. Instrumentals while studying" aria-label="Music preferences" />
         <div><button>Save preferences</button></div>
       </form>
-      <section className="card"><h2>Spotify and media shortcuts</h2>
-        <p><span className="tag">Spotify account not connected</span></p>
-        <p className="muted">Playback control inside JARVIS would need a Spotify developer app and you signing in to Spotify. That is not built.</p>
+      <section className="card"><h2>Media shortcuts</h2>
         <a className="button" href="#/automation">Create a music shortcut in the Automation Centre</a>
       </section>
     </>

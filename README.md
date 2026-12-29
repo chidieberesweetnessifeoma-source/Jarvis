@@ -18,6 +18,7 @@ Day-to-day use: see [USER_GUIDE.md](USER_GUIDE.md). Database check: `supabase/se
 | Phase 7: Automation Centre (Apple Shortcuts) and Media Centre | Owner confirmed a timer shortcut works on iPad |
 | Offline saving | Tested in a desktop browser; not yet on iPad |
 | Alerts while the app is closed (web push) | Tested with stand-ins; needs owner setup, not yet tried on iPad |
+| Spotify controls (Media page) | Tested with a stand-in Spotify; not yet with a real account or on iPad |
 | Phase 8: deployment checks and documentation | Security headers and guide done; live database check passed |
 
 ## Setup stage 1: database (works in Safari on iPad)

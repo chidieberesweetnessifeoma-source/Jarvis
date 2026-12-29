@@ -3,6 +3,7 @@ import type { Session } from '@supabase/supabase-js';
 import { db, supabase, TABLES } from '../lib/data';
 import { forget, pending } from '../lib/offline';
 import { disable } from '../lib/push';
+import { connected, disconnect } from '../lib/spotify';
 import AlertSettings from '../components/AlertSettings';
 import { useSettings } from '../lib/settings';
 import type { Health, Theme } from '../App';
@@ -29,7 +30,7 @@ export function Settings({ theme, setTheme, session, health }: { theme: Theme; s
           <p>Signed in as {session.user.email}</p>
           <form className="row" onSubmit={saveName}><input name="name" maxLength={80} required defaultValue={session.user.user_metadata?.display_name} aria-label="Display name" /><button>Save name</button></form>
           {msg && <p role="status">{msg}</p>}
-          <button onClick={async () => { if (pending(session.user.id).length && !confirm('Some changes have not been sent yet. They stay on this device until you sign in again. Sign out?')) return; await disable().catch(() => {}); await supabase!.auth.signOut(); }}>Sign out</button>
+          <button onClick={async () => { if (pending(session.user.id).length && !confirm('Some changes have not been sent yet. They stay on this device until you sign in again. Sign out?')) return; await disable().catch(() => {}); disconnect(session.user.id); await supabase!.auth.signOut(); }}>Sign out</button>
         </> : <p className="muted">Accounts need Supabase. You are in local mode.</p>}
       </section>
       {session && <section className="card"><h2>JARVIS permissions</h2>
@@ -42,7 +43,8 @@ export function Settings({ theme, setTheme, session, health }: { theme: Theme; s
         <li>Supabase: {supabase ? 'Connected' : 'Not configured'}</li>
         <li>Gemini key on server: {typeof health === 'object' ? (health.aiKey ? 'Present' : 'Not configured') : health === 'checking' ? 'Checking…' : 'Server unreachable'}</li>
         <li>Apple Shortcuts: run by you from the Automation Centre</li>
-        <li>Spotify, Notion: Not connected. Apple Calendar: file export only</li>
+        <li>Spotify: {connected(session?.user.id ?? '') ? 'Connected on this device' : 'Not connected (set up in Media)'}</li>
+        <li>Notion: Not connected. Apple Calendar: file export only</li>
       </ul><p className="muted">Memory is controlled in the Memory Centre. Voice and notification settings appear when those features are built.</p></section>
     </div>
   );
@@ -79,6 +81,7 @@ export function Security({ session }: { session: Session | null }) {
       const { error } = await supabase!.rpc('delete_own_account');
       if (error) return setMsg(`Deletion failed: ${error.message}`);
       forget(session.user.id, true);
+      disconnect(session.user.id);
       await supabase!.auth.signOut({ scope: 'local' });
     } else {
       TABLES.forEach((t) => localStorage.removeItem(`jarvis:${t}`));

@@ -22,6 +22,7 @@ import Goals from './pages/Goals';
 import Automation from './pages/Automation';
 import Media from './pages/Media';
 import { readCallback } from './lib/shortcuts';
+import { CALLBACK, finishConnect } from './lib/spotify';
 import { Security, Settings } from './pages/Settings';
 
 const ICONS = { command: LayoutDashboard, chat: MessageSquare, voice: Mic, daily: Activity, academic: GraduationCap, calendar: Calendar,
@@ -68,6 +69,7 @@ function Shell({ session }: { session: Session | null }) {
   const [loading, setLoading] = useState(true);
   const [health, setHealth] = useState<Health>('checking');
   const [, setTick] = useState(0); // redraws the offline banner
+  const [spotifyNotice, setSpotifyNotice] = useState('');
 
   const reload = useCallback(async () => {
     const tables = ['tasks', 'calendar_events', 'assignments', 'study_sessions', 'personal_goals', 'reminders', 'notes', 'folders', 'courses', 'timetable_events', 'examinations', 'grades', 'uploaded_files', 'transactions', 'budgets', 'savings_goals', 'habits', 'habit_logs', 'automations', 'automation_logs'];
@@ -96,6 +98,14 @@ function Shell({ session }: { session: Session | null }) {
     addEventListener('online', retry); addEventListener('offline', changed); addEventListener('jarvis:queue', changed); document.addEventListener('visibilitychange', visible);
     return () => { clearInterval(timer); removeEventListener('online', retry); removeEventListener('offline', changed); removeEventListener('jarvis:queue', changed); document.removeEventListener('visibilitychange', visible); };
   }, [reload, session]);
+  // Spotify sends the user back here after sign-in.
+  useEffect(() => {
+    if (location.pathname !== CALLBACK) return;
+    const search = location.search;
+    history.replaceState(null, '', '/#/media');
+    setPage('media');
+    finishConnect(search, session?.user.id ?? '', location.origin).then(setSpotifyNotice);
+  }, [session]);
   // Shortcuts opens JARVIS again with the outcome of a run.
   useEffect(() => {
     const back = readCallback(location.search);
@@ -156,7 +166,7 @@ function Shell({ session }: { session: Session | null }) {
           : page === 'finance' ? <Finance data={data} act={act} />
           : page === 'goals' ? <Goals data={data} act={act} />
           : page === 'automation' ? <Automation data={data} act={act} />
-          : page === 'media' ? <Media />
+          : page === 'media' ? <Media user={session?.user.id ?? ''} notice={spotifyNotice} />
           : page === 'daily' ? <Daily data={data} act={act} />
           : page === 'calendar' ? <CalendarPage data={data} act={act} />
           : page === 'notes' ? <Notes data={data} act={act} />
