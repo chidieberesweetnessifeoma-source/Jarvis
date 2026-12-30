@@ -24,7 +24,7 @@ export function rank(question, docs, limit = 10) {
 const notReady = (e) => new Error(/schema cache|does not exist/i.test(e.message) ? 'Second Brain is not set up yet. Run 0007_major.sql in Supabase.' : e.message);
 const rows = async (query, optional) => { const r = await query; if (r.error) { if (optional && /schema cache|does not exist/i.test(r.error.message)) return []; throw notReady(r.error); } return r.data ?? []; };
 
-async function library(sb) {
+export async function library(sb) {
   const [notes, cases, cards, texts, files] = await Promise.all([
     rows(sb.from('notes').select('title,body,tags').order('created_at', { ascending: false }).limit(500)),
     rows(sb.from('case_briefs').select('name,citation,topic,facts,issue,holding,reasoning,notes').limit(300), true),

@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import type { Session } from '@supabase/supabase-js';
-import { Activity, BookOpen, Bot, Brain, Calendar, CheckSquare, FileText, Folder, GraduationCap, LayoutDashboard, Library, ClipboardList, PenLine, Briefcase, Menu, MessageSquare, Mic, Music, Settings as Cog, Shield, Target, Wallet, Zap } from 'lucide-react';
+import { Activity, BookOpen, Bot, Brain, Calendar, CheckSquare, FileText, Folder, GraduationCap, LayoutDashboard, Library, ClipboardList, PenLine, Briefcase, Gauge, Rocket, Menu, MessageSquare, Mic, Music, Settings as Cog, Shield, Target, Wallet, Zap } from 'lucide-react';
 import { db, setUser, supabase, sync, type Row } from './lib/data';
 import { clearFailed, failed, forget, pending } from './lib/offline';
 import SyncBar from './components/SyncBar';
@@ -19,6 +19,8 @@ import Academic from './pages/Academic';
 import Revision from './pages/Revision';
 import Files from './pages/Files';
 import ExamHall from './pages/ExamHall';
+import Mastery from './pages/Mastery';
+import Autopilot from './pages/Autopilot';
 import SecondBrain from './pages/Brain';
 import Writing from './pages/Writing';
 import Opportunities from './pages/Opportunities';
@@ -30,7 +32,7 @@ import { readCallback } from './lib/shortcuts';
 import { CALLBACK, finishConnect } from './lib/spotify';
 import { Security, Settings } from './pages/Settings';
 
-const ICONS = { command: LayoutDashboard, chat: MessageSquare, voice: Mic, daily: Activity, academic: GraduationCap, revision: BookOpen, exam: ClipboardList, brain: Library, writing: PenLine, opportunities: Briefcase, calendar: Calendar,
+const ICONS = { command: LayoutDashboard, chat: MessageSquare, voice: Mic, daily: Activity, academic: GraduationCap, revision: BookOpen, exam: ClipboardList, mastery: Gauge, autopilot: Rocket, brain: Library, writing: PenLine, opportunities: Briefcase, calendar: Calendar,
   tasks: CheckSquare, notes: FileText, finance: Wallet, goals: Target, automation: Zap, files: Folder, media: Music, memory: Brain, settings: Cog, security: Shield };
 export type Theme = 'cyber' | 'quantum' | 'arctic' | 'minimal';
 export type Health = 'checking' | 'offline' | { aiKey: boolean; searchKey?: boolean };
@@ -77,7 +79,7 @@ function Shell({ session }: { session: Session | null }) {
   const [spotifyNotice, setSpotifyNotice] = useState('');
 
   const reload = useCallback(async () => {
-    const tables = ['tasks', 'calendar_events', 'assignments', 'study_sessions', 'personal_goals', 'reminders', 'notes', 'folders', 'courses', 'timetable_events', 'examinations', 'grades', 'uploaded_files', 'transactions', 'budgets', 'savings_goals', 'habits', 'habit_logs', 'automations', 'automation_logs', 'flashcards', 'case_briefs', 'study_blocks', 'mock_exams', 'writings', 'opportunities'];
+    const tables = ['tasks', 'calendar_events', 'assignments', 'study_sessions', 'personal_goals', 'reminders', 'notes', 'folders', 'courses', 'timetable_events', 'examinations', 'grades', 'uploaded_files', 'transactions', 'budgets', 'savings_goals', 'habits', 'habit_logs', 'automations', 'automation_logs', 'flashcards', 'case_briefs', 'study_blocks', 'mock_exams', 'writings', 'opportunities', 'mastery_log', 'lectures'];
     try {
       const rows = await Promise.all(tables.map((t) => db.list(t)));
       setData(Object.fromEntries(tables.map((t, i) => [t, rows[i]])));
@@ -168,6 +170,8 @@ function Shell({ session }: { session: Session | null }) {
           : page === 'chat' ? <Chat health={health} changed={reload} />
           : page === 'academic' ? <Academic data={data} act={act} />
           : page === 'revision' ? <Revision data={data} act={act} health={health} changed={reload} />
+          : page === 'mastery' ? <Mastery data={data} act={act} />
+          : page === 'autopilot' ? <Autopilot data={data} act={act} />
           : page === 'exam' ? <ExamHall data={data} act={act} />
           : page === 'brain' ? <SecondBrain act={act} />
           : page === 'writing' ? <Writing data={data} act={act} />
