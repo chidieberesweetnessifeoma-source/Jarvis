@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import type { Session } from '@supabase/supabase-js';
-import { Activity, BookOpen, Bot, Brain, Calendar, CheckSquare, FileText, Folder, GraduationCap, LayoutDashboard, Library, ClipboardList, PenLine, Briefcase, Gauge, Rocket, ShieldAlert, Menu, MessageSquare, Mic, Music, Settings as Cog, Shield, Target, Wallet, Zap } from 'lucide-react';
+import { Activity, BookOpen, Bot, Brain, Calendar, CheckSquare, FileText, Folder, GraduationCap, LayoutDashboard, Library, ClipboardList, PenLine, Briefcase, Gauge, Rocket, ShieldAlert, Gavel, Search, Menu, MessageSquare, Mic, Music, Settings as Cog, Shield, Target, Wallet, Zap } from 'lucide-react';
 import { db, setUser, supabase, sync, type Row } from './lib/data';
 import { clearFailed, failed, forget, pending } from './lib/offline';
 import SyncBar from './components/SyncBar';
@@ -22,6 +22,8 @@ import ExamHall from './pages/ExamHall';
 import Mastery from './pages/Mastery';
 import Autopilot from './pages/Autopilot';
 import Guardian from './pages/Guardian';
+import Courtroom from './pages/Courtroom';
+import Research from './pages/Research';
 import SecondBrain from './pages/Brain';
 import Writing from './pages/Writing';
 import Opportunities from './pages/Opportunities';
@@ -33,7 +35,7 @@ import { readCallback } from './lib/shortcuts';
 import { CALLBACK, finishConnect } from './lib/spotify';
 import { Security, Settings } from './pages/Settings';
 
-const ICONS = { command: LayoutDashboard, chat: MessageSquare, voice: Mic, daily: Activity, academic: GraduationCap, revision: BookOpen, exam: ClipboardList, mastery: Gauge, autopilot: Rocket, guardian: ShieldAlert, brain: Library, writing: PenLine, opportunities: Briefcase, calendar: Calendar,
+const ICONS = { command: LayoutDashboard, chat: MessageSquare, voice: Mic, daily: Activity, academic: GraduationCap, revision: BookOpen, exam: ClipboardList, mastery: Gauge, autopilot: Rocket, guardian: ShieldAlert, courtroom: Gavel, research: Search, brain: Library, writing: PenLine, opportunities: Briefcase, calendar: Calendar,
   tasks: CheckSquare, notes: FileText, finance: Wallet, goals: Target, automation: Zap, files: Folder, media: Music, memory: Brain, settings: Cog, security: Shield };
 export type Theme = 'cyber' | 'quantum' | 'arctic' | 'minimal';
 export type Health = 'checking' | 'offline' | { aiKey: boolean; searchKey?: boolean };
@@ -174,6 +176,8 @@ function Shell({ session }: { session: Session | null }) {
           : page === 'mastery' ? <Mastery data={data} act={act} />
           : page === 'autopilot' ? <Autopilot data={data} act={act} />
           : page === 'guardian' ? <Guardian data={data} act={act} />
+          : page === 'courtroom' ? <Courtroom health={health} act={act} changed={reload} />
+          : page === 'research' ? <Research health={health} act={act} />
           : page === 'exam' ? <ExamHall data={data} act={act} />
           : page === 'brain' ? <SecondBrain act={act} />
           : page === 'writing' ? <Writing data={data} act={act} />

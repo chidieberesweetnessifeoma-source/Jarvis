@@ -9,7 +9,7 @@ import { holdMusic, releaseMusic, spotifyHeader, type Held, type MusicChange } f
 
 const LABEL: Record<State, string> = { idle: 'Not connected', connecting: 'Connecting…', listening: 'Listening', thinking: 'Thinking…', speaking: 'Speaking' };
 
-export default function Voice({ health, changed, practice }: { health: Health; changed: () => void; practice?: Practice }) {
+export default function Voice({ health, changed, practice, onEnd }: { health: Health; changed: () => void; practice?: Practice; onEnd?: (lines: Line[]) => void }) {
   const [state, setState] = useState<State>('idle');
   const [lines, setLines] = useState<Line[]>([]);
   const [error, setError] = useState('');
@@ -27,7 +27,8 @@ export default function Voice({ health, changed, practice }: { health: Health; c
   async function save(s: VoiceSession) {
     if (!s.lines.length) return;
     const lines = s.lines; s.lines = [];
-    const label = practice?.mode === 'moot' ? 'Moot practice' : practice ? 'Oral practice' : 'Voice';
+    onEnd?.(lines);
+    const label = practice?.mode === 'trial' ? 'Virtual courtroom' : practice?.mode === 'moot' ? 'Moot practice' : practice ? 'Oral practice' : 'Voice';
     const convo = await supabase!.from('conversations').insert({ title: `${label}, ${new Date().toLocaleString([], { dateStyle: 'medium', timeStyle: 'short' })}` }).select('id').single();
     const t = Date.now();
     const result = convo.error ? convo : await supabase!.from('messages').insert(lines.filter((l) => l.content.trim()).map((l, i) => ({ conversation_id: convo.data.id, role: l.role, content: l.content, created_at: new Date(t + i).toISOString() })));
