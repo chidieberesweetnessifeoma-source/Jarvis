@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import type { Session } from '@supabase/supabase-js';
-import { Activity, BookOpen, Bot, Brain, Calendar, CheckSquare, FileText, Folder, GraduationCap, LayoutDashboard, Library, ClipboardList, PenLine, Briefcase, Gauge, Rocket, ShieldAlert, Gavel, Search, AudioLines, Menu, MessageSquare, Mic, Music, Settings as Cog, Shield, Target, Wallet, Zap } from 'lucide-react';
+import { Activity, BookOpen, Bot, Brain, Calendar, CheckSquare, FileText, Folder, GraduationCap, LayoutDashboard, Library, ClipboardList, PenLine, Briefcase, Gauge, Rocket, ShieldAlert, Gavel, Search, AudioLines, Menu, MessageSquare, Mic, Music, Settings as Cog, Shield, Target, Wallet, Zap, Building2 } from 'lucide-react';
 import { db, setUser, supabase, sync, type Row } from './lib/data';
 import { clearFailed, failed, forget, pending } from './lib/offline';
 import SyncBar from './components/SyncBar';
@@ -23,6 +23,7 @@ import Mastery from './pages/Mastery';
 import Autopilot from './pages/Autopilot';
 import Guardian from './pages/Guardian';
 import Courtroom from './pages/Courtroom';
+import Firm from './pages/Firm';
 import Research from './pages/Research';
 import Lectures from './pages/Lectures';
 import SecondBrain from './pages/Brain';
@@ -36,7 +37,7 @@ import { readCallback } from './lib/shortcuts';
 import { CALLBACK, finishConnect } from './lib/spotify';
 import { Security, Settings } from './pages/Settings';
 
-const ICONS = { command: LayoutDashboard, chat: MessageSquare, voice: Mic, daily: Activity, academic: GraduationCap, revision: BookOpen, exam: ClipboardList, mastery: Gauge, autopilot: Rocket, guardian: ShieldAlert, courtroom: Gavel, research: Search, lectures: AudioLines, brain: Library, writing: PenLine, opportunities: Briefcase, calendar: Calendar,
+const ICONS = { command: LayoutDashboard, chat: MessageSquare, voice: Mic, daily: Activity, academic: GraduationCap, revision: BookOpen, exam: ClipboardList, mastery: Gauge, autopilot: Rocket, guardian: ShieldAlert, firm: Building2, courtroom: Gavel, research: Search, lectures: AudioLines, brain: Library, writing: PenLine, opportunities: Briefcase, calendar: Calendar,
   tasks: CheckSquare, notes: FileText, finance: Wallet, goals: Target, automation: Zap, files: Folder, media: Music, memory: Brain, settings: Cog, security: Shield };
 export type Theme = 'cyber' | 'quantum' | 'arctic' | 'minimal';
 export type Health = 'checking' | 'offline' | { aiKey: boolean; searchKey?: boolean };
@@ -83,7 +84,7 @@ function Shell({ session }: { session: Session | null }) {
   const [spotifyNotice, setSpotifyNotice] = useState('');
 
   const reload = useCallback(async () => {
-    const tables = ['tasks', 'calendar_events', 'assignments', 'study_sessions', 'personal_goals', 'reminders', 'notes', 'folders', 'courses', 'timetable_events', 'examinations', 'grades', 'uploaded_files', 'transactions', 'budgets', 'savings_goals', 'habits', 'habit_logs', 'automations', 'automation_logs', 'flashcards', 'case_briefs', 'study_blocks', 'mock_exams', 'writings', 'opportunities', 'mastery_log', 'lectures'];
+    const tables = ['tasks', 'calendar_events', 'assignments', 'study_sessions', 'personal_goals', 'reminders', 'notes', 'folders', 'courses', 'timetable_events', 'examinations', 'grades', 'uploaded_files', 'transactions', 'budgets', 'savings_goals', 'habits', 'habit_logs', 'automations', 'automation_logs', 'flashcards', 'case_briefs', 'study_blocks', 'mock_exams', 'writings', 'opportunities', 'mastery_log', 'lectures', 'firm_matters'];
     try {
       const rows = await Promise.all(tables.map((t) => db.list(t)));
       setData(Object.fromEntries(tables.map((t, i) => [t, rows[i]])));
@@ -177,6 +178,7 @@ function Shell({ session }: { session: Session | null }) {
           : page === 'mastery' ? <Mastery data={data} act={act} />
           : page === 'autopilot' ? <Autopilot data={data} act={act} />
           : page === 'guardian' ? <Guardian data={data} act={act} />
+          : page === 'firm' ? <Firm data={data} act={act} health={health} changed={reload} />
           : page === 'courtroom' ? <Courtroom health={health} act={act} changed={reload} />
           : page === 'research' ? <Research health={health} act={act} />
           : page === 'lectures' ? <Lectures data={data} act={act} />

@@ -71,3 +71,6 @@ Run `supabase/migrations/0008_advanced.sql` in Supabase > SQL Editor. Research D
 1. Run `supabase/migrations/0003_alerts.sql`.
 2. In JARVIS: Settings > Server setup > Create keys. Add the three values in Vercel and redeploy.
 3. Run the SQL the app shows, then tap **Turn on alerts**.
+
+## Law Firm Simulator setup (once)
+Run `supabase/migrations/0009_firm.sql` in Supabase > SQL Editor.

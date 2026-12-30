@@ -28,7 +28,7 @@ export default function Voice({ health, changed, practice, onEnd }: { health: He
     if (!s.lines.length) return;
     const lines = s.lines; s.lines = [];
     onEnd?.(lines);
-    const label = practice?.mode === 'trial' ? 'Virtual courtroom' : practice?.mode === 'moot' ? 'Moot practice' : practice ? 'Oral practice' : 'Voice';
+    const label = practice?.mode === 'client' ? 'Client interview' : practice?.mode === 'trial' ? 'Virtual courtroom' : practice?.mode === 'moot' ? 'Moot practice' : practice ? 'Oral practice' : 'Voice';
     const convo = await supabase!.from('conversations').insert({ title: `${label}, ${new Date().toLocaleString([], { dateStyle: 'medium', timeStyle: 'short' })}` }).select('id').single();
     const t = Date.now();
     const result = convo.error ? convo : await supabase!.from('messages').insert(lines.filter((l) => l.content.trim()).map((l, i) => ({ conversation_id: convo.data.id, role: l.role, content: l.content, created_at: new Date(t + i).toISOString() })));

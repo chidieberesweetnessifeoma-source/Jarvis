@@ -8,7 +8,7 @@ type Events = {
   client: (c: { music?: boolean; paused?: boolean; study?: { minutes: number; goal?: string }; answer?: string }) => void;
   yielded: () => void;
 };
-export type Practice = { mode: 'moot' | 'viva' | 'trial'; side: string; topic: string };
+export type Practice = { mode: 'moot' | 'viva' | 'trial' | 'client'; side: string; topic: string };
 const URL_BASE = 'wss://generativelanguage.googleapis.com/ws/google.ai.generativelanguage.v1beta.GenerativeService.BidiGenerateContentConstrained';
 
 /** One live conversation: microphone up, speech down, over a WebSocket to Gemini. */

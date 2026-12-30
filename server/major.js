@@ -53,6 +53,33 @@ const actions = {
     return { title: string(data.title, 200) || 'Practice trial', file: string(data.file, 4000) };
   },
 
+  async 'firm-new'({ area }) {
+    const field = ['Corporate', 'Oil and gas', 'Maritime'].includes(area) ? area : 'Corporate';
+    const system = `Invent a new matter for a trainee at a Nigerian law firm in ${field} law, for practice. Every person and company must be clearly fictional. Reply with only a JSON object {"title": string, "client": string (name and role), "brief": string (the short first message from the client: what worries them, leaving important facts out), "secret": string (the facts the client will only reveal if asked the right questions), "clause": string (one badly drafted contract clause relevant to the matter, with real weaknesses)}. Do not cite cases. ${RULES}`;
+    const data = parse(reply(await gemini(system, [{ role: 'user', parts: [{ text: `Open a ${field} matter. Variation ${Math.floor(Math.random() * 100000)}.` }] }], null, json, 45_000)));
+    const out = { title: string(data?.title, 200), client: string(data?.client, 200), brief: string(data?.brief, 2000), secret: string(data?.secret, 3000), clause: string(data?.clause, 3000) };
+    if (!out.title || !out.brief || !out.clause) throw new Bad('No matter came back. Please try again.', 502);
+    return { ...out, area: field };
+  },
+
+  async 'firm-client'({ client, brief, secret, chat }) {
+    const history = (Array.isArray(chat) ? chat : []).slice(-30).map((t) => ({ role: t?.role === 'user' ? 'user' : 'model', parts: [{ text: string(t?.text, 3000) || '-' }] }));
+    if (history.at(-1)?.role !== 'user') throw new Bad('Ask your client a question first.');
+    const system = `You are ${string(client, 200) || 'the client'}, a fictional client being interviewed by a trainee lawyer. Stay in character and answer only what is asked, in a few sentences. Reveal a hidden fact only when a question reasonably reaches it. Never give legal analysis or coach the trainee. ${RULES}\nWhat you told the firm: ${string(brief, 4000)}\nHidden facts: ${string(secret, 3000)}`;
+    return { reply: string(reply(await gemini(system, [{ role: 'user', parts: [{ text: 'Hello.' }] }, ...history], null, undefined, 45_000)), 3000) || 'Sorry, could you ask that again?' };
+  },
+
+  async 'firm-review'({ matter, type, answer, history, last }) {
+    const tasks = { interview: 'the client interview: did the questions uncover the hidden facts and was the client treated professionally. Only the lines marked LAWYER are the trainee\'s work', advice: 'an advice memo: issues, law, application and clear recommendation', drafting: 'a redraft of the weak contract clause, with reasons', hearing: 'submissions or a negotiation position for the client' };
+    const work = string(answer, 30000);
+    if (!Object.hasOwn(tasks, type) || work.length < 40) throw new Bad('Do more work on this step before submitting it.');
+    const system = `You are the supervising partner at a Nigerian law firm, fair and demanding. Mark ${tasks[type]}. Reply with only a JSON object {"score": integer 0 to 10, "feedback": string (what was good, what was missing, how to improve), "development": string (${last ? 'how the matter ends for the client, given the quality of the work' : 'a short piece of news from the client or the other side that changes the next step, following from how well this was done'})}. Do not invent cases or statutes; say when one must be checked. ${RULES}`;
+    const file = { matter: string(matter, 10000), earlier_developments: (Array.isArray(history) ? history : []).slice(0, 4).map((h) => string(h, 1500)), trainee_work: work };
+    const data = parse(reply(await gemini(system, [{ role: 'user', parts: [{ text: JSON.stringify(file) }] }], null, json, 60_000)));
+    if (typeof data?.score !== 'number' || !Number.isFinite(data.score) || !string(data.feedback, 4000)) throw new Bad('The partner did not finish marking. Your work is safe; submit again.', 502);
+    return { score: Math.min(10, Math.max(0, Math.round(data.score))), feedback: string(data.feedback, 4000), development: string(data.development, 1500) };
+  },
+
   async advocacy({ transcript, role }) {
     const lines = (Array.isArray(transcript) ? transcript : []).slice(-200).map((l) => `${l?.role === 'user' ? 'STUDENT' : 'COURT'}: ${string(l?.content, 3000)}`);
     if (!lines.some((l) => l.startsWith('STUDENT'))) throw new Bad('There is nothing from you to score yet.');

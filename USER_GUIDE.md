@@ -102,3 +102,6 @@ Ask a legal question to get a memo with sources. Check each authority in the ori
 
 ## Lecture Intelligence
 Record only with permission, and keep JARVIS on screen. Afterwards open the lecture and tap "Make notes and cards".
+
+## Law Firm
+Choose an area and tap **Take a new client**. Each matter has four steps: interview, advice memo, clause redline and argument. The supervising partner marks each one, and the client's news changes what happens next. Steps have due dates; late work loses a mark. Closing matters with good averages earns promotion. All people and companies are invented.
