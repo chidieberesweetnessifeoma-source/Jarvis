@@ -4,6 +4,7 @@ import { supabase, type Row } from '../lib/data';
 import type { Health } from '../App';
 import { spotifyHeader } from '../lib/spotify';
 import { startStudyTimer } from '../lib/assist';
+import { linked } from '../components/linked';
 
 export default function Chat({ health, changed }: { health: Health; changed: () => void }) {
   const [convos, setConvos] = useState<Row[]>([]);
@@ -64,7 +65,7 @@ export default function Chat({ health, changed }: { health: Health; changed: () 
 
   return (
     <>
-      <p className="muted">Free Gemini tier: Google may use and review what you type here. Do not share anything confidential.</p>
+      <p className="muted">Free Gemini tier: Google may use and review what you type here. Do not share anything confidential. Web searches also go to Tavily.</p>
       <div className="row actions">
         <select value={current ?? ''} disabled={busy} onChange={(e) => open(e.target.value || null)} aria-label="Conversation">
           <option value="">New conversation</option>
@@ -73,8 +74,8 @@ export default function Chat({ health, changed }: { health: Health; changed: () 
         {current && <button onClick={remove} disabled={busy}><Trash2 size={16} />Delete</button>}
       </div>
       <section className="card chat" aria-live="polite">
-        {!messages.length && <p className="muted">Try: “I need to finish my reading by Friday at 5pm” or “What is overdue?”</p>}
-        {messages.map((m, i) => <p key={i} className={`bubble ${m.role}`}>{m.content}</p>)}
+        {!messages.length && <p className="muted">Try: “I need to finish my reading by Friday at 5pm”, “What does my contract handout say about offer?” or “Search the web for recent Nigerian maritime law news”.</p>}
+        {messages.map((m, i) => <p key={i} className={`bubble ${m.role}`}>{linked(m.content)}</p>)}
         {busy && <p className="bubble muted">Thinking…</p>}
         <div ref={end} />
       </section>

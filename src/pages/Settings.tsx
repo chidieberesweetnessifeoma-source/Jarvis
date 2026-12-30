@@ -42,6 +42,7 @@ export function Settings({ theme, setTheme, session, health }: { theme: Theme; s
       <section className="card"><h2>Connected services</h2><ul>
         <li>Supabase: {supabase ? 'Connected' : 'Not configured'}</li>
         <li>Gemini key on server: {typeof health === 'object' ? (health.aiKey ? 'Present' : 'Not configured') : health === 'checking' ? 'Checking…' : 'Server unreachable'}</li>
+        <li>Web research key on server: {typeof health === 'object' ? (health.searchKey ? 'Present' : 'Not configured') : health === 'checking' ? 'Checking…' : 'Server unreachable'}</li>
         <li>Apple Shortcuts: run by you from the Automation Centre</li>
         <li>Spotify: {connected(session?.user.id ?? '') ? 'Connected on this device' : 'Not connected (set up in Media)'}</li>
         <li>Notion: Not connected. Apple Calendar: file export only</li>

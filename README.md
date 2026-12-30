@@ -21,6 +21,7 @@ Day-to-day use: see [USER_GUIDE.md](USER_GUIDE.md). Database check: `supabase/se
 | Spotify controls (Media page) | Owner confirmed they work |
 | Revision Centre, morning briefing, Start studying, photo to notes | Tested with stand-ins; needs `0004_study.sql`; not yet tried on iPad |
 | Spotify by chat and voice | Tested with a stand-in Spotify and Gemini; not yet with the real ones |
+| Morning briefing alert, Ask a file, answer marking, web research | Tested with stand-ins; not yet on iPad or with real Tavily |
 | Phase 8: deployment checks and documentation | Security headers and guide done; live database check passed |
 
 ## Setup stage 1: database (works in Safari on iPad)
@@ -50,6 +51,13 @@ Run `supabase/migrations/0004_study.sql` in Supabase > SQL Editor.
 
 ## More file types (once)
 Run `supabase/migrations/0005_formats.sql` in Supabase > SQL Editor.
+
+## Morning briefing setup (once, after alerts)
+Run `supabase/migrations/0006_morning.sql` in Supabase > SQL Editor. Choose the hour in Settings.
+
+## Web research setup (once)
+1. Sign up at tavily.com (free plan: 1,000 searches a month, no card needed).
+2. In Vercel add `TAVILY_API_KEY` (no `VITE_` prefix) and redeploy.
 
 ## Alerts setup (once)
 1. Run `supabase/migrations/0003_alerts.sql`.

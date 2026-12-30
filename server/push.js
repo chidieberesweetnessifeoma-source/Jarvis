@@ -11,7 +11,7 @@ export const vapid = () => (process.env.VAPID_PUBLIC_KEY && process.env.VAPID_PR
   ? { subject: 'https://jarvis-psi-blush.vercel.app', publicKey: process.env.VAPID_PUBLIC_KEY.trim(), privateKey: process.env.VAPID_PRIVATE_KEY.trim() } : null);
 
 const send = (sub, title, body) => webpush.sendNotification({ endpoint: sub.endpoint, keys: { p256dh: sub.p256dh, auth: sub.auth } },
-  JSON.stringify({ title: String(title).slice(0, 150), body: String(body ?? '').slice(0, 200) }), { vapidDetails: vapid(), TTL: 3600, urgency: 'high', timeout: 8000 });
+  JSON.stringify({ title: String(title).slice(0, 150), body: String(body ?? '').slice(0, 400) }), { vapidDetails: vapid(), TTL: 3600, urgency: 'high', timeout: 8000 });
 
 /** Called by the database schedule. */
 export async function alertSend(req, res) {

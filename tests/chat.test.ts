@@ -98,3 +98,39 @@ test('drafts come back for checking and nothing is saved', async () => {
   expect((await gen({ kind: 'case' })).status).toBe(400);
   expect(writes).toEqual([]);
 });
+
+test('asking about a file answers directly, with no further model round', async () => {
+  gemini = [say({ functionCall: { name: 'ask_file', args: { id: 'f1', question: 'What is this?' } } }), say({ text: 'SECRET from file.' }), say({ text: 'Done.' })];
+  const body: any = await (await post({ message: 'what is in my file' })).json();
+  expect(body.reply).toBe('From your file or the web:\nSECRET from file.\n\nDone.');
+  expect(sent[1].tools).toBeUndefined(); // the model that reads the file can do nothing
+  expect(JSON.stringify(sent[2])).not.toContain('SECRET'); // the model that can act never sees it
+  gemini = [say({ text: 'SECRET' })];
+  const voice: any = await tool({ name: 'ask_file', args: { id: 'f1', question: 'q' } });
+  expect(voice.client.answer).toContain('SECRET');
+  expect(JSON.stringify(voice.response)).not.toContain('SECRET');
+});
+
+test('web research returns sources, and says when it is not set up', async () => {
+  delete process.env.TAVILY_API_KEY;
+  expect((await tool({ name: 'web_research', args: { query: 'news' } })).response.error).toContain('TAVILY_API_KEY');
+  process.env.TAVILY_API_KEY = 'tv';
+  const base = globalThis.fetch;
+  globalThis.fetch = (async (input: any, init: any) => String(input?.url ?? input).includes('tavily')
+    ? json({ results: [{ title: 'A', url: 'https://a.test/x', content: 'c' }, { title: 'bad', url: 'javascript:alert(1)', content: 'c' }] })
+    : base(input, init)) as typeof fetch;
+  gemini = [say({ functionCall: { name: 'web_research', args: { query: 'news' } } }), say({ text: 'Something happened [1].' }), { status: 429 }];
+  const body: any = await (await post({ message: 'search the web' })).json();
+  expect(body.reply).toBe('From your file or the web:\nSomething happened [1].\n\nSources:\n[1] A\nhttps://a.test/x');
+  globalThis.fetch = base;
+  delete process.env.TAVILY_API_KEY;
+});
+
+test('marking adds up the four parts and needs an answer', async () => {
+  const criteria = ['Issue', 'Rule', 'Application', 'Conclusion'].map((name) => ({ name, score: 30, comment: 'ok' }));
+  gemini = [say({ text: JSON.stringify({ criteria, summary: 's', strengths: ['a'], improvements: [], check: [] }) })];
+  const out: any = await (await gen({ kind: 'mark', type: 'problem', question: 'Q', text: 'A' })).json();
+  expect(out.feedback.total).toBe(100);
+  expect((await gen({ kind: 'mark', type: 'problem', question: 'Q' })).status).toBe(400);
+  expect(writes).toEqual([]);
+});

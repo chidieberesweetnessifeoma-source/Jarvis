@@ -5,7 +5,7 @@ export type Line = { role: 'user' | 'assistant'; content: string; open: boolean 
 type Events = {
   state: (s: State) => void; lines: (l: Line[]) => void; error: (m: string) => void; changed: () => void;
   authorise: () => Promise<Record<string, string>>;
-  client: (c: { music?: boolean; paused?: boolean; study?: { minutes: number; goal?: string } }) => void;
+  client: (c: { music?: boolean; paused?: boolean; study?: { minutes: number; goal?: string }; answer?: string }) => void;
   yielded: () => void;
 };
 export type Practice = { mode: 'moot' | 'viva'; side: string; topic: string };
@@ -106,6 +106,7 @@ export class VoiceSession {
         response = body.response;
         for (const a of body.actions) { this.close(); this.add('assistant', `✓ ${a}`); this.close(); }
         if (body.actions.length) this.on.changed();
+        if (body.client?.answer) { this.close(); this.add('assistant', body.client.answer); this.close(); }
         if (body.client) this.on.client(body.client);
         if (body.client?.music) this.yieldToMusic();
       }

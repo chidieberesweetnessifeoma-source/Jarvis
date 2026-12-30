@@ -3,6 +3,7 @@ import { Mic, MicOff, PhoneOff, Square } from 'lucide-react';
 import { supabase } from '../lib/data';
 import { VoiceSession, type Line, type Practice, type State } from '../lib/voice';
 import { startStudyTimer } from '../lib/assist';
+import { linked } from '../components/linked';
 import type { Health } from '../App';
 import { holdMusic, releaseMusic, spotifyHeader, type Held, type MusicChange } from '../lib/spotify';
 
@@ -111,7 +112,7 @@ export default function Voice({ health, changed, practice }: { health: Health; c
       {note && <div className="banner" role="status">{note}</div>}
       <section className="card chat" aria-live="polite">
         {!lines.length && <p className="muted">The live transcript appears here.</p>}
-        {lines.map((l, i) => <p key={i} className={`bubble ${l.role}`}>{l.content}</p>)}
+        {lines.map((l, i) => <p key={i} className={`bubble ${l.role}`}>{linked(l.content)}</p>)}
         <div ref={end} />
       </section>
       {live && state !== 'connecting' && <form className="card row" onSubmit={type}>

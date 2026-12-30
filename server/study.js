@@ -1,5 +1,6 @@
 import { signedIn, gemini } from './chat.js';
 import { extractText } from './extract.js';
+import { askFile } from './ask.js';
 import { TYPES, extension } from '../shared/formats.js';
 
 const TASKS = {
@@ -33,6 +34,11 @@ export async function fileStudy(req, res) {
   try {
     const who = await signedIn(req, res);
     if (!who) return;
+    if (req.body?.task === 'ask') {
+      const question = String(req.body.question ?? '').trim().slice(0, 1000);
+      if (!question) return res.status(400).json({ error: 'Type a question first.' });
+      return res.json({ text: await askFile(who.sb, req.body.id, question) });
+    }
     const task = TASKS[req.body?.task];
     if (!task) return res.status(400).json({ error: 'Unknown request.' });
     const part = await filePart(who.sb, req.body.id);

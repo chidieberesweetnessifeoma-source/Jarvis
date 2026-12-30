@@ -9,7 +9,7 @@ import Voice from './Voice';
 import { readable } from '../lib/files';
 import type { Health } from '../App';
 
-const TABS = { cards: 'Flashcards and quizzes', cases: 'Case briefs', plan: 'Study plan', practice: 'Moot and oral practice' };
+const TABS = { cards: 'Flashcards and quizzes', cases: 'Case briefs', plan: 'Study plan', practice: 'Moot and oral practice', mark: 'Answer marking' };
 type Tab = keyof typeof TABS;
 type Props = { data: Record<string, Row[]>; act: Act; health: Health; changed: () => void };
 
@@ -30,6 +30,7 @@ export default function Revision(props: Props) {
       {tab === 'cases' && <Cases {...props} chosen={from.kind === 'case' ? from.file : undefined} />}
       {tab === 'plan' && <Plan {...props} />}
       {tab === 'practice' && <Practice {...props} />}
+      {tab === 'mark' && <Marking {...props} />}
     </>
   );
 }
@@ -284,5 +285,46 @@ function Practice({ data, health, changed }: Props) {
       <label className="wide">{mode === 'moot' ? 'The moot problem' : 'The topic to be examined on'}<textarea rows={6} required maxLength={4000} value={topic} onChange={(e) => setTopic(e.target.value)} /></label>
       <div className="wide"><button className="primary">Continue to voice</button></div>
     </form>
+  );
+}
+
+type Feedback = { total: number; summary: string; criteria: { name: string; score: number; comment: string }[]; strengths: string[]; improvements: string[]; check: string[] };
+function Marking({ data, act }: Props) {
+  const [result, setResult] = useState<{ question: string; feedback: Feedback } | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [message, setMessage] = useState('');
+  if (!supabase) return <section className="card"><p>Marking needs sign-in.</p></section>;
+  async function mark(e: FormEvent<HTMLFormElement>) {
+    e.preventDefault();
+    const f = new FormData(e.currentTarget), question = String(f.get('question')).trim(), text = String(f.get('text')).trim(), fileId = f.get('file') || undefined;
+    if (!text && !fileId) return setMessage('Type your answer or choose a file that holds it.');
+    setBusy(true); setMessage(''); setResult(null);
+    try { setResult({ question, feedback: (await generate({ kind: 'mark', type: f.get('type'), question, text, fileId })).feedback }); }
+    catch (err) { setMessage((err as Error).message); }
+    setBusy(false);
+  }
+  const lists = (x: Feedback) => ([['Strengths', x.strengths], ['What to do next', x.improvements], ['Check these yourself', x.check]] as const).filter(([, items]) => items.length);
+  async function save() {
+    const x = result!.feedback;
+    const body = [`Question: ${result!.question}`, `Practice score: ${x.total}/100`, x.summary, ...x.criteria.map((c) => `${c.name} (${c.score}/25): ${c.comment}`), ...lists(x).map(([h, items]) => `${h}:\n- ${items.join('\n- ')}`)].join('\n\n');
+    if (await act(() => db.insert('notes', { title: `Marking: ${result!.question}`.slice(0, 200), body: body.slice(0, 20000) }))) setMessage('Saved to Notes.');
+  }
+  const x = result?.feedback;
+  return (
+    <>
+      <p className="muted">Practice feedback from AI, not an official mark. Your answer goes to Gemini's free tier, which may use and review it.</p>
+      {message && <p role="status">{message}</p>}
+      {x && <section className="card"><h2>Practice score: {x.total}/100</h2><p className="pre">{x.summary}</p>
+        {x.criteria.map((c) => <div key={c.name}><h3>{c.name}: {c.score}/25</h3><p className="pre">{c.comment}</p></div>)}
+        {lists(x).map(([h, items]) => <div key={h}><h3>{h}</h3><ul>{items.map((i) => <li key={i}>{i}</li>)}</ul></div>)}
+        <button onClick={save}>Save as note</button><button onClick={() => setResult(null)}>Close</button></section>}
+      <form className="card editor" onSubmit={mark}>
+        <label>Type<select name="type"><option value="problem">Problem question (IRAC)</option><option value="essay">Essay</option></select></label>
+        <label>Answer from a file (optional)<select name="file"><option value="">None</option>{(data.uploaded_files ?? []).filter((f) => readable(f.name)).map((f) => <option key={f.id} value={f.id}>{f.name}</option>)}</select></label>
+        <label className="wide">The question<textarea name="question" rows={4} required maxLength={4000} /></label>
+        <label className="wide">Your answer<textarea name="text" rows={10} maxLength={40000} /></label>
+        <div className="wide"><button className="primary" disabled={busy}>{busy ? 'Marking…' : 'Mark my answer'}</button></div>
+      </form>
+    </>
   );
 }

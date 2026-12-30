@@ -5,6 +5,7 @@ import { streak } from '../shared/habits.js';
 import { gradeReport } from '../shared/grades.js';
 import { SPOTIFY_TOOLS, runSpotify, spotifyToken } from './spotify.js';
 import { REVISION_TOOLS, runRevision } from './revision.js';
+import { ASK_TOOLS, MARK, runAsk } from './ask.js';
 
 const MODEL = () => process.env.GEMINI_MODEL || 'gemini-3.5-flash-lite';
 const CATEGORIES = ['Academic', 'Personal', 'Work', 'Projects', 'Finance', 'Other'];
@@ -18,6 +19,7 @@ const obj = (properties, required = []) => ({ type: 'OBJECT', properties, requir
 export const TOOLS = [
   ...SPOTIFY_TOOLS,
   ...REVISION_TOOLS,
+  ...ASK_TOOLS,
   { name: 'add_task', description: 'Save a new task for the user.', parameters: { type: 'OBJECT', properties: {
     title: { type: 'STRING' }, category: { type: 'STRING', enum: CATEGORIES },
     due_at: { type: 'STRING', description: 'Deadline as ISO 8601 with UTC offset. Omit if none was given.' } }, required: ['title'] } },
@@ -54,6 +56,7 @@ const date = (v) => { const d = new Date(v ?? ''); return Number.isNaN(d.getTime
 export async function runTool(sb, name, args, ctx) {
   if (name.startsWith('spotify_')) return runSpotify(ctx.spotify, name, args, ctx);
   if (REVISION_TOOLS.some((t) => t.name === name)) return runRevision(sb, name, args, ctx);
+  if (ASK_TOOLS.some((t) => t.name === name)) return runAsk(sb, name, args, ctx);
   if (name === 'add_task') {
     const title = String(args.title ?? '').trim().slice(0, 200);
     if (!title) return { error: 'A title is required.' };
@@ -302,11 +305,13 @@ export async function chat(req, res) {
       ? must(await sb.from('messages').select('role,content').eq('conversation_id', conversationId).order('created_at', { ascending: false }).limit(20)).reverse() : [];
 
     const system = systemPrompt({ offset, name: user.user_metadata?.display_name, memories });
-    const contents = [...history.map((m) => ({ role: m.role === 'user' ? 'user' : 'model', parts: [{ text: m.content }] })), { role: 'user', parts: [{ text: message }] }];
+    const contents = [...history.map((m) => ({ role: m.role === 'user' ? 'user' : 'model', parts: [{ text: m.role !== 'user' && m.content.includes(MARK) ? '[An answer from a file or the web was shown to the user here. You cannot see it.]' : m.content }] })), { role: 'user', parts: [{ text: message }] }];
 
     let reply = '';
     for (let round = 0; round < 5 && !reply; round++) {
-      const content = await gemini(system, contents);
+      let content;
+      try { content = await gemini(system, contents); }
+      catch (e) { if (ctx.final) break; throw e; } // an answer already in hand is still delivered
       const calls = content.parts.filter((p) => p.functionCall);
       if (!calls.length) { reply = content.parts.filter((p) => !p.thought).map((p) => p.text ?? '').join('').trim(); break; }
       contents.push(content); // returned unmodified: it carries the thought signatures Gemini requires
@@ -317,6 +322,7 @@ export async function chat(req, res) {
       }
       contents.push({ role: 'user', parts });
     }
+    if (ctx.final) reply = [`${MARK}\n${ctx.final}`, reply].filter(Boolean).join('\n\n');
     reply ||= 'I could not finish that. Please try a simpler request.';
 
     if (!conversationId) {

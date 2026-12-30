@@ -1,5 +1,6 @@
 import { TOOLS, runTool, systemPrompt, signedIn, loadMemory, cleanOffset } from './chat.js';
 import { spotifyToken } from './spotify.js';
+import { MARK } from './ask.js';
 
 const MODEL = () => process.env.GEMINI_LIVE_MODEL || 'gemini-4-live';
 
@@ -21,7 +22,7 @@ export async function voiceToken(req, res) {
     const { memories } = await loadMemory(who.sb);
     const practice = practicePrompt(req.body?.practice);
     const system = practice ?? systemPrompt({ offset: cleanOffset(req.body?.offset), name: who.user.user_metadata?.display_name, memories })
-      + '\nYou are speaking aloud in a live conversation. Keep replies short and natural. Spotify is paused automatically while this conversation is open and resumes when it ends, so do not resume it yourself unless asked. When you start music, answer in one short sentence: the conversation then closes so the music can play.';
+      + '\nYou are speaking aloud in a live conversation. Keep replies short and natural. Spotify is paused automatically while this conversation is open and resumes when it ends, so do not resume it yourself unless asked. When you start music, answer in one short sentence: the conversation then closes so the music can play. Answers about files and web research appear on the screen and you cannot see them: say briefly that it is on the screen.';
     const model = `models/${MODEL()}`;
     const r = await fetch('https://generativelanguage.googleapis.com/v1beta/auth_tokens', {
       method: 'POST',
@@ -62,7 +63,7 @@ export async function tool(req, res) {
     const { name, args, offset } = req.body ?? {};
     const ctx = { actions: [], memory: (await loadMemory(who.sb)).memory, offset: Math.max(-840, Math.min(840, Number(offset) || 0)), spotify: spotifyToken(req) };
     const response = await runTool(who.sb, String(name), args ?? {}, ctx);
-    res.json({ response, actions: ctx.actions, client: ctx.client });
+    res.json({ response, actions: ctx.actions, client: ctx.final ? { ...ctx.client, answer: `${MARK}\n${ctx.final}` } : ctx.client });
   } catch (e) {
     console.error('Tool failed:', e.message);
     res.status(500).json({ error: 'The action failed.' });

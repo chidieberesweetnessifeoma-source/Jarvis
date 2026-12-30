@@ -8,6 +8,31 @@ const string = (v, max) => String(v ?? '').trim().slice(0, max);
 const reply = (content) => content.parts.filter((p) => !p.thought).map((p) => p.text ?? '').join('').trim();
 const parse = (t) => { try { return JSON.parse(t.replace(/^```(?:json)?\s*|\s*```$/g, '')); } catch { return null; } };
 
+export const MARKING = {
+  problem: ['Issue', 'Rule', 'Application', 'Conclusion'],
+  essay: ['Thesis', 'Authority', 'Analysis', 'Conclusion'],
+};
+
+/** Practice feedback on the student's own answer. Scores are guidance, not an official mark. */
+async function mark(req, res, sb) {
+  const { type, question, text, fileId } = req.body;
+  const names = Object.hasOwn(MARKING, type) ? MARKING[type] : null;
+  const asked = string(question, 4000), written = string(text, 40000);
+  if (!names || !asked || (!written && !fileId)) return res.status(400).json({ error: 'Give the question and your answer (typed or as a file).' });
+  const parts = [{ text: `The question:\n${asked}\n\nThe student's answer follows.` }];
+  if (fileId) parts.push(await filePart(sb, String(fileId)));
+  if (written) parts.push({ text: written });
+  const system = `You are a fair, demanding marker of a Nigerian university law student's ${type === 'problem' ? 'problem-question answer, using IRAC' : 'essay'}. Judge only what is written. Reply with one JSON object: "criteria", an array with one object for each of ${names.join(', ')}, each {"name","score" (integer 0 to 25),"comment"}; "summary"; "strengths", an array of strings; "improvements", an array of concrete next steps; "check", an array of cases, statutes or claims in the answer that you doubt or cannot confirm. Do not invent authorities. ${RULES}`;
+  const data = parse(reply(await gemini(system, [{ role: 'user', parts }], null, { responseMimeType: 'application/json' })));
+  const criteria = names.map((name) => {
+    const c = (Array.isArray(data?.criteria) ? data.criteria : []).find((x) => String(x?.name).toLowerCase() === name.toLowerCase());
+    return c && String(c.score ?? '').trim() && Number.isFinite(Number(c.score)) ? { name, score: Math.min(25, Math.max(0, Math.round(Number(c.score)))), comment: string(c.comment, 3000) } : null;
+  });
+  if (criteria.includes(null)) return res.status(502).json({ error: 'The marking came back incomplete. Please try again.' });
+  const list = (v) => (Array.isArray(v) ? v : []).map((x) => string(x, 1000)).filter(Boolean).slice(0, 10);
+  res.json({ feedback: { total: criteria.reduce((n, c) => n + c.score, 0), criteria, summary: string(data.summary, 3000), strengths: list(data.strengths), improvements: list(data.improvements), check: list(data.check) } });
+}
+
 export async function generate(req, res) {
   try {
     const who = await signedIn(req, res);
@@ -21,6 +46,7 @@ export async function generate(req, res) {
       if (!out || out === 'NO TEXT') return res.status(422).json({ error: 'No writing could be read in that photo.' });
       return res.json({ text: out.slice(0, 20000) });
     }
+    if (kind === 'mark') return mark(req, res, who.sb);
     if (kind !== 'flashcards' && kind !== 'case') return res.status(400).json({ error: 'Unknown request.' });
     const material = [];
     if (fileId) material.push(await filePart(who.sb, String(fileId)));

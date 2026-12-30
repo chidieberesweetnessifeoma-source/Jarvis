@@ -9,18 +9,19 @@ export default function Files({ files, act }: { files: Row[]; act: Act }) {
   const [busy, setBusy] = useState('');
   const [result, setResult] = useState<{ title: string; text: string } | null>(null);
   const [problem, setProblem] = useState('');
+  const [asking, setAsking] = useState<Row | null>(null);
   if (!supabase) return <section className="card"><p>Files need sign-in, so they are off in local mode.</p></section>;
   const categories = [...new Set(files.map((f) => f.category).filter(Boolean))] as string[];
   const shown = files.filter((f) => f.name.toLowerCase().includes(query.toLowerCase()) && (!category || f.category === category));
 
-  async function study(f: Row, task: 'summary' | 'points' | 'questions') {
+  async function study(f: Row, task: 'summary' | 'points' | 'questions' | 'ask', question?: string) {
     setBusy(f.id); setProblem(''); setResult(null);
     try {
       const { data } = await supabase!.auth.getSession();
-      const res = await fetch('/api/file-study', { method: 'POST', headers: { 'content-type': 'application/json', Authorization: `Bearer ${data.session?.access_token}` }, body: JSON.stringify({ id: f.id, task }) });
+      const res = await fetch('/api/file-study', { method: 'POST', headers: { 'content-type': 'application/json', Authorization: `Bearer ${data.session?.access_token}` }, body: JSON.stringify({ id: f.id, task, question }) });
       const body = await res.json().catch(() => ({}));
       if (!res.ok) throw new Error(body.error ?? `Server error ${res.status}`);
-      setResult({ title: f.name, text: body.text });
+      setResult({ title: question ? `${f.name}: ${question}` : f.name, text: body.text });
     } catch (e) { setProblem((e as Error).message); }
     setBusy('');
   }
@@ -39,6 +40,9 @@ export default function Files({ files, act }: { files: Row[]; act: Act }) {
         <select value={category} onChange={(e) => setCategory(e.target.value)} aria-label="Category"><option value="">All categories</option>{categories.map((c) => <option key={c}>{c}</option>)}</select>
       </div>
       {problem && <div className="banner bad" role="alert">{problem}</div>}
+      {asking && <form className="card row" onSubmit={(e) => { e.preventDefault(); const q = String(new FormData(e.currentTarget).get('q')).trim(); if (q) study(asking, 'ask', q); }}>
+        <input key={asking.id} name="q" required maxLength={1000} autoFocus placeholder={`Ask about ${asking.name}`} aria-label={`Question about ${asking.name}`} />
+        <button className="primary" disabled={!!busy}>{busy === asking.id ? 'Reading…' : 'Ask'}</button><button type="button" onClick={() => setAsking(null)}>Close</button></form>}
       {result && <section className="card"><h2>{result.title}</h2><p className="pre">{result.text}</p><button onClick={saveNote}>Save as note</button><button onClick={download}>Export as text</button><button onClick={() => setResult(null)}>Close</button></section>}
       <section className="card">
         {!shown.length && <p className="muted">No files to show.</p>}
@@ -47,6 +51,7 @@ export default function Files({ files, act }: { files: Row[]; act: Act }) {
           <span className="row">
             <button onClick={() => act(() => openFile(f))}>Open</button>
             {readable(f.name) && <>
+              <button disabled={!!busy} onClick={() => { setAsking(f); scrollTo({ top: 0, behavior: 'smooth' }); }}>Ask</button>
               <button disabled={!!busy} onClick={() => study(f, 'summary')}>{busy === f.id ? 'Reading…' : 'Summarise'}</button>
               <button disabled={!!busy} onClick={() => study(f, 'points')}>Key points</button>
               <button disabled={!!busy} onClick={() => study(f, 'questions')}>Practice questions</button></>}

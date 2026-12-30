@@ -13,12 +13,12 @@ app.use('/api', rateLimit({ windowMs: 60_000, limit: 60, skip: (req) => req.path
 
 // Reports only whether keys exist, never their values.
 app.get('/api/health', (_req, res) => {
-  res.json({ server: true, aiKey: Boolean(process.env.GEMINI_API_KEY), pushKey: vapid()?.publicKey ?? null });
+  res.json({ server: true, aiKey: Boolean(process.env.GEMINI_API_KEY), searchKey: Boolean(process.env.TAVILY_API_KEY), pushKey: vapid()?.publicKey ?? null });
 });
 app.post('/api/chat', express.json({ limit: '20kb' }), chat);
 app.post('/api/voice-token', rateLimit({ windowMs: 60_000, limit: 6 }), express.json({ limit: '20kb' }), voiceToken);
 app.post('/api/tool', express.json({ limit: '100kb' }), tool);
-app.post('/api/file-study', rateLimit({ windowMs: 60_000, limit: 10 }), express.json({ limit: '2kb' }), fileStudy);
+app.post('/api/file-study', rateLimit({ windowMs: 60_000, limit: 10 }), express.json({ limit: '8kb' }), fileStudy);
 app.post('/api/generate', rateLimit({ windowMs: 60_000, limit: 10 }), express.json({ limit: '4mb' }), generate);
 app.post('/api/alert-send', express.json({ limit: '4kb' }), alertSend);
 app.post('/api/alert-test', rateLimit({ windowMs: 60_000, limit: 5 }), alertTest);

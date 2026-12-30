@@ -60,3 +60,15 @@ PDF, Word (.docx), PowerPoint (.pptx), Excel (.xlsx), OpenDocument, RTF, text an
 | AI says it is busy or over limit | The free daily or minute limit is reached; wait and try again |
 | No sound or microphone in Live Voice | Allow the microphone in iPad Settings, then restart the conversation |
 | Nothing loads | Check internet; a free Supabase project pauses after a period of no use and can be resumed in the Supabase dashboard |
+
+## Morning briefing
+Turn alerts on (Settings), then pick the hour under "Daily morning briefing". It lists what is due, exams this week, today's classes and events. Long briefings are cut off on the lock screen.
+
+## Ask about a file
+In File Manager tap **Ask** beside a file and type your question. In chat you can also say "What does my contract handout say about offer?"
+
+## Answer marking
+Revision Centre > Answer marking. Choose problem question or essay, enter the question and your answer. The score is practice guidance only.
+
+## Web research
+In chat or voice, start with "Search the web for...". The answer and its source links appear on screen (voice does not read them out). Open the sources and check points of law.

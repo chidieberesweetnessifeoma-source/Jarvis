@@ -1,8 +1,10 @@
 import { useEffect, useState } from 'react';
 import { supabase } from '../lib/data';
+import { useSettings } from '../lib/settings';
 import { current, disable, enable, makeKeys, supported } from '../lib/push';
 
 export default function AlertSettings() {
+  const { settings, save, error } = useSettings();
   const [key, setKey] = useState<string | null | undefined>(undefined);
   const [on, setOn] = useState(false);
   const [msg, setMsg] = useState('');
@@ -28,6 +30,10 @@ export default function AlertSettings() {
         : key === undefined ? <p>Checking…</p>
         : key ? <>
           <p className="muted">Reminders at their time, events 30 minutes before, assignments and exams 24 hours before. Titles can show on your lock screen.</p>
+          <label>Daily morning briefing<select value={String(settings.briefHour ?? 7)} onChange={(e) => save({ briefHour: Number(e.target.value) })}>
+            <option value="-1">Off</option>{Array.from({ length: 24 }, (_, h) => <option key={h} value={h}>{String(h).padStart(2, '0')}:00</option>)}</select></label>
+          <p className="muted">Today's classes and what is due, sent to devices with alerts on. Needs the 0006 setup step.</p>
+          {error && <p role="alert">{error}</p>}
           <div className="row">
             <button className="primary" onClick={() => run(async () => { await enable(key); setOn(true); return 'Alerts are on for this device.'; })}>{on ? 'Reconnect alerts' : 'Turn on alerts'}</button>
             {on && <><button onClick={() => run(test)}>Send test alert</button><button onClick={() => run(async () => { await disable(); setOn(false); return 'Alerts are off for this device.'; })}>Turn off</button></>}
