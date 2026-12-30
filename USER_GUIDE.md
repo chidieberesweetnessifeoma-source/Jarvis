@@ -32,6 +32,9 @@ Open the address in Chrome or Safari, tap **Share**, then **Add to Home Screen**
 - **Notes > Photo to notes:** check the text against your photo before saving.
 - **Voice and Spotify:** music pauses while you talk. If you ask for a song, voice closes after replying so the music can play.
 
+## Files
+PDF, Word (.docx), PowerPoint (.pptx), Excel (.xlsx), OpenDocument, RTF, text and pictures, up to 10 MB. Each can be summarised or turned into key points, questions, flashcards or a case brief. Old .doc, .ppt and .xls files must be saved in the newer format first. Pictures inside documents are not read, and Excel dates may show as numbers.
+
 ## Limits to know
 - **Offline:** after you have opened JARVIS once with internet, you can view your saved data and add, edit or delete records without it. Changes are sent when JARVIS is open and the connection returns. Chat, voice, files, settings and your account still need internet.
 - If you edit the same record on two devices while one is offline, the change sent last wins.

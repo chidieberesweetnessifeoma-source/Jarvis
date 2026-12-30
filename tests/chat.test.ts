@@ -16,7 +16,7 @@ beforeAll(async () => {
     if (url.includes('generativelanguage')) { sent.push(JSON.parse(init.body)); const r = gemini.shift(); return r.status ? json({}, r.status) : json(r); }
     if (url.includes('/auth/v1/user')) return json({ id: 'u1', user_metadata: {} });
     if (url.includes('/storage/v1/object')) return new Response('Contract law notes');
-    if (url.includes('/rest/v1/uploaded_files')) return json([{ name: 'n.txt', storage_path: 'u1/n.txt', mime_type: url.includes('doc1') ? 'application/msword' : 'text/plain', size_bytes: 9 }]);
+    if (url.includes('/rest/v1/uploaded_files')) return json([{ name: url.includes('doc1') ? 'old.doc' : 'n.txt', storage_path: 'u1/n.txt', mime_type: url.includes('doc1') ? 'application/msword' : 'text/plain', size_bytes: 9 }]);
     if (init.method === 'POST') writes.push(url.split('/rest/v1/')[1].split('?')[0]);
     if (url.includes('/conversations')) return json({ id: 'c1' }, 201);
     return init.method === 'POST' ? new Response(null, { status: 201 }) : json([]);

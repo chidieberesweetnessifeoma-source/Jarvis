@@ -17,7 +17,7 @@ Day-to-day use: see [USER_GUIDE.md](USER_GUIDE.md). Database check: `supabase/se
 | Phase 6: finance, goals, habits, achievements | Owner confirmed it works |
 | Phase 7: Automation Centre (Apple Shortcuts) and Media Centre | Owner confirmed a timer shortcut works on iPad |
 | Offline saving | Tested in a desktop browser; not yet on iPad |
-| Alerts while the app is closed (web push) | Tested with stand-ins; needs owner setup, not yet tried on iPad |
+| Alerts while the app is closed (web push) | Owner confirmed a test alert arrived |
 | Spotify controls (Media page) | Owner confirmed they work |
 | Revision Centre, morning briefing, Start studying, photo to notes | Tested with stand-ins; needs `0004_study.sql`; not yet tried on iPad |
 | Spotify by chat and voice | Tested with a stand-in Spotify and Gemini; not yet with the real ones |
@@ -47,6 +47,9 @@ Run `supabase/migrations/0002_files.sql` in Supabase > SQL Editor. It creates a 
 
 ## Study tools setup (once)
 Run `supabase/migrations/0004_study.sql` in Supabase > SQL Editor.
+
+## More file types (once)
+Run `supabase/migrations/0005_formats.sql` in Supabase > SQL Editor.
 
 ## Alerts setup (once)
 1. Run `supabase/migrations/0003_alerts.sql`.

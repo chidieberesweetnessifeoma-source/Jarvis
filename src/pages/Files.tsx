@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { supabase, type Row } from '../lib/data';
-import { ACCEPT, openFile, removeFile, upload } from '../lib/files';
+import { ACCEPT, openFile, readable, removeFile, upload } from '../lib/files';
 import { when, type Act } from '../lib/format';
 
 export default function Files({ files, act }: { files: Row[]; act: Act }) {
@@ -24,13 +24,15 @@ export default function Files({ files, act }: { files: Row[]; act: Act }) {
     } catch (e) { setProblem((e as Error).message); }
     setBusy('');
   }
+  // The drafting forms live in the Revision Centre, so the file is handed over to them.
+  const draft = (f: Row, kind: 'flashcards' | 'case') => { try { sessionStorage.setItem('jarvis:revise', JSON.stringify({ kind, file: f.id })); } catch { /* choose the file there */ } location.hash = '/revision'; };
   const saveNote = async () => { if (await act(async () => { const r = await supabase!.from('notes').insert({ title: `Study: ${result!.title}`.slice(0, 200), body: result!.text.slice(0, 20000) }); if (r.error) throw new Error(r.error.message); })) setResult(null); };
   const download = () => { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([result!.text], { type: 'text/plain' })); a.download = 'study-notes.txt'; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 1000); };
   const categorise = (f: Row) => { const c = prompt('Category', f.category ?? '')?.trim(); if (c !== undefined) act(async () => { const r = await supabase!.from('uploaded_files').update({ category: c.slice(0, 60) || null }).eq('id', f.id); if (r.error) throw new Error(r.error.message); }); };
 
   return (
     <>
-      <p className="muted">Up to 10 MB each. Summaries send the file to Gemini's free tier, which may use and review it. Word files can be stored and opened, not summarised.</p>
+      <p className="muted">Up to 10 MB each. Summaries send the file to Gemini's free tier, which may use and review it. Works with PDF, Word, PowerPoint, Excel, OpenDocument, text and pictures. Pictures inside Word or PowerPoint files are not read; save as PDF for those.</p>
       <div className="row actions">
         <label className="button primary">Upload file<input type="file" accept={ACCEPT} hidden onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ''; if (f) act(() => upload(f)); }} /></label>
         <input value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Search files" aria-label="Search files" />
@@ -44,10 +46,11 @@ export default function Files({ files, act }: { files: Row[]; act: Act }) {
           <span>{f.name}<small>{(f.size_bytes / 1024).toFixed(0)} KB · {when(f.created_at)}{f.category && ` · ${f.category}`}</small></span>
           <span className="row">
             <button onClick={() => act(() => openFile(f))}>Open</button>
-            {!f.name.toLowerCase().endsWith('.docx') && <>
+            {readable(f.name) && <>
               <button disabled={!!busy} onClick={() => study(f, 'summary')}>{busy === f.id ? 'Reading…' : 'Summarise'}</button>
               <button disabled={!!busy} onClick={() => study(f, 'points')}>Key points</button>
               <button disabled={!!busy} onClick={() => study(f, 'questions')}>Practice questions</button></>}
+            {readable(f.name) && <><button disabled={!!busy} onClick={() => draft(f, 'flashcards')}>Flashcards</button><button disabled={!!busy} onClick={() => draft(f, 'case')}>Case brief</button></>}
             <button onClick={() => categorise(f)}>Category</button>
             <button onClick={() => confirm(`Delete “${f.name}”?`) && act(() => removeFile(f))}>Delete</button>
           </span></li>)}</ul>

@@ -6,21 +6,28 @@ import { localDate } from '../lib/logic';
 import { dueCards, makeQuiz, planStudy, review } from '../../shared/study';
 import Editor, { type Field } from '../components/Editor';
 import Voice from './Voice';
+import { readable } from '../lib/files';
 import type { Health } from '../App';
 
 const TABS = { cards: 'Flashcards and quizzes', cases: 'Case briefs', plan: 'Study plan', practice: 'Moot and oral practice' };
 type Tab = keyof typeof TABS;
 type Props = { data: Record<string, Row[]>; act: Act; health: Health; changed: () => void };
 
+/** A file sent over from the File Manager. Read once. */
+function handedOver(): { kind?: string; file?: string } {
+  try { const v = JSON.parse(sessionStorage.getItem('jarvis:revise') || '{}'); sessionStorage.removeItem('jarvis:revise'); return v; } catch { return {}; }
+}
+
 export default function Revision(props: Props) {
-  const [tab, setTab] = useState<Tab>('cards');
+  const [from] = useState(handedOver);
+  const [tab, setTab] = useState<Tab>(from.kind === 'case' ? 'cases' : 'cards');
   const notReady = missing.size > 0;
   return (
     <>
       <div className="row actions" role="tablist">{(Object.keys(TABS) as Tab[]).map((t) => <button key={t} role="tab" aria-selected={tab === t} className={tab === t ? 'primary' : ''} onClick={() => setTab(t)}>{TABS[t]}</button>)}</div>
       {notReady && <div className="banner bad" role="alert">One setup step is left: run <code>0004_study.sql</code> in Supabase (SQL Editor, New query, paste, Run), then reload JARVIS. Saving will not work until then.</div>}
-      {tab === 'cards' && <Cards {...props} />}
-      {tab === 'cases' && <Cases {...props} />}
+      {tab === 'cards' && <Cards {...props} chosen={from.kind === 'flashcards' ? from.file : undefined} />}
+      {tab === 'cases' && <Cases {...props} chosen={from.kind === 'case' ? from.file : undefined} />}
       {tab === 'plan' && <Plan {...props} />}
       {tab === 'practice' && <Practice {...props} />}
     </>
@@ -28,10 +35,10 @@ export default function Revision(props: Props) {
 }
 
 /** Picks notes or a file as the material for a draft. */
-function Source({ data }: { data: Props['data'] }) {
+function Source({ data, chosen }: { data: Props['data']; chosen?: string }) {
   return <>
     <label>From a saved note<select name="note"><option value="">None</option>{(data.notes ?? []).map((n) => <option key={n.id} value={n.id}>{n.title}</option>)}</select></label>
-    <label>Or from an uploaded file<select name="file"><option value="">None</option>{(data.uploaded_files ?? []).filter((f) => !f.name.toLowerCase().endsWith('.docx')).map((f) => <option key={f.id} value={f.id}>{f.name}</option>)}</select></label>
+    <label>Or from an uploaded file<select name="file" defaultValue={chosen}><option value="">None</option>{(data.uploaded_files ?? []).filter((f) => readable(f.name)).map((f) => <option key={f.id} value={f.id}>{f.name}</option>)}</select></label>
   </>;
 }
 const material = (form: FormData, data: Props['data']) => {
@@ -40,7 +47,7 @@ const material = (form: FormData, data: Props['data']) => {
   return { fileId: form.get('file') || undefined, text: [note?.body, typed].filter(Boolean).join('\n\n') || undefined };
 };
 
-function Cards({ data, act }: Props) {
+function Cards({ data, act, chosen }: Props & { chosen?: string }) {
   const cards = data.flashcards ?? [];
   const [deck, setDeck] = useState('');
   const [queue, setQueue] = useState<Row[]>([]);
@@ -126,10 +133,10 @@ function Cards({ data, act }: Props) {
       {drafts && <section className="card"><h2>Check these before saving</h2><p className="muted">AI can be wrong. Remove any card that is incorrect.</p>
         <ul className="tasks">{drafts.cards.map((c, i) => <li key={i}><span>{c.front}<small>{c.back}</small></span><button onClick={() => setDrafts({ ...drafts, cards: drafts.cards.filter((_, j) => j !== i) })}>Remove</button></li>)}</ul>
         <button className="primary" disabled={busy || !drafts.cards.length} onClick={keep}>Save {drafts.cards.length} cards</button><button onClick={() => setDrafts(null)}>Discard</button></section>}
-      {supabase && <form className="card editor" onSubmit={draft}><h2 className="wide">Make cards with AI</h2>
+      {supabase && <form className="card editor" onSubmit={draft} ref={(el) => { if (chosen) el?.scrollIntoView({ block: 'nearest' }); }}><h2 className="wide">Make cards with AI</h2>
         <label>Deck name<input name="deck" required maxLength={80} /></label>
         <label>Topic<input name="topic" maxLength={200} placeholder="e.g. Offer and acceptance" /></label>
-        <Source data={data} />
+        <Source data={data} chosen={chosen} />
         <label>How many<input name="count" type="number" min={1} max={30} defaultValue={10} /></label>
         <label className="wide">Or paste notes<textarea name="text" rows={4} maxLength={60000} /></label>
         <div className="wide"><button className="primary" disabled={busy}>{busy ? 'Writing cards…' : 'Draft cards'}</button></div>
@@ -150,7 +157,7 @@ const CASE_FIELDS: Field[] = [
 ];
 const PARTS = [['facts', 'Facts'], ['issue', 'Issue'], ['holding', 'Holding'], ['reasoning', 'Reasoning'], ['notes', 'My notes']] as const;
 
-function Cases({ data, act }: Props) {
+function Cases({ data, act, chosen }: Props & { chosen?: string }) {
   const cases = data.case_briefs ?? [];
   const [query, setQuery] = useState('');
   const [editing, setEditing] = useState<Record<string, any> | null>(null);
@@ -196,8 +203,8 @@ function Cases({ data, act }: Props) {
         <div className="row"><button onClick={() => { setEditing(c); scrollTo({ top: 0, behavior: 'smooth' }); }}>Edit</button><button disabled={busy} onClick={() => toCards(c)}>Make flashcards</button>
           <button onClick={() => confirm(`Delete “${c.name}”?`) && act(() => db.remove('case_briefs', c.id))}>Delete</button></div>
       </section>)}
-      {supabase && <form className="card editor" onSubmit={draft}><h2 className="wide">Draft a brief from a judgment</h2>
-        <Source data={data} />
+      {supabase && <form className="card editor" onSubmit={draft} ref={(el) => { if (chosen) el?.scrollIntoView({ block: 'nearest' }); }}><h2 className="wide">Draft a brief from a judgment</h2>
+        <Source data={data} chosen={chosen} />
         <label className="wide">Or paste the judgment<textarea name="text" rows={5} maxLength={60000} /></label>
         <div className="wide"><button className="primary" disabled={busy}>{busy ? 'Reading…' : 'Draft brief'}</button></div>
       </form>}

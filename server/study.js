@@ -1,4 +1,6 @@
 import { signedIn, gemini } from './chat.js';
+import { extractText } from './extract.js';
+import { TYPES, extension } from '../shared/formats.js';
 
 const TASKS = {
   summary: 'Summarise this material clearly for a university student.',
@@ -12,11 +14,18 @@ export class FileProblem extends Error { constructor(status, message) { super(me
 export async function filePart(sb, id) {
   const { data: file, error } = await sb.from('uploaded_files').select('name,storage_path,mime_type,size_bytes').eq('id', String(id)).maybeSingle();
   if (error || !file) throw new FileProblem(404, 'That file was not found.');
-  if (!/^(application\/pdf|text\/|image\/)/.test(file.mime_type)) throw new FileProblem(415, 'This file type cannot be read yet. Save it as PDF and upload again.');
+  const ext = extension(file.name);
+  if (!Object.hasOwn(TYPES, ext)) throw new FileProblem(415, 'This file type cannot be read. Save it as PDF or a newer Word, PowerPoint or Excel file and upload again.');
   const stored = await sb.storage.from('files').download(file.storage_path);
   if (stored.error) throw new FileProblem(502, 'The file could not be read from storage.');
   const bytes = Buffer.from(await stored.data.arrayBuffer());
-  return file.mime_type.startsWith('text/') ? { text: bytes.toString('utf8').slice(0, 200_000) } : { inlineData: { mimeType: file.mime_type, data: bytes.toString('base64') } };
+  // Gemini reads PDFs and pictures itself; everything else is turned into plain text first.
+  if (ext === 'pdf' || TYPES[ext].startsWith('image/')) return { inlineData: { mimeType: TYPES[ext], data: bytes.toString('base64') } };
+  let text;
+  try { text = extractText(ext, bytes); }
+  catch (e) { console.error('Extract failed:', ext, e.message); throw new FileProblem(422, 'That file could not be opened. It may be damaged, password protected or too large. Saving it as PDF may help.'); }
+  if (!text) throw new FileProblem(422, 'No text was found in that file. If it holds scanned pages or pictures, save it as PDF and upload that.');
+  return { text: text.slice(0, 200_000) };
 }
 
 /** Reads one of the user's own files and asks Gemini to work on it. */
