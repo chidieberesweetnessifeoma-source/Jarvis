@@ -5,7 +5,7 @@ Day-to-day use: see [USER_GUIDE.md](USER_GUIDE.md). Database check: `supabase/se
 ## Status
 | Area | Status |
 |---|---|
-| Interface, 16-section navigation, 4 themes | Tested in Chrome (iPad and phone sizes) |
+| Interface, 17-section navigation, 4 themes | Tested in Chrome (iPad and phone sizes) |
 | Command Centre, basic tasks, briefing | Tested in local mode |
 | Database (25 tables, Row Level Security) | Tested on an in-process Postgres with a stand-in for Supabase auth |
 | Sign-up, sign-in, password reset, account deletion | Implemented, NOT yet tested against a real Supabase project |
@@ -19,6 +19,7 @@ Day-to-day use: see [USER_GUIDE.md](USER_GUIDE.md). Database check: `supabase/se
 | Offline saving | Tested in a desktop browser; not yet on iPad |
 | Alerts while the app is closed (web push) | Tested with stand-ins; needs owner setup, not yet tried on iPad |
 | Spotify controls (Media page) | Owner confirmed they work |
+| Revision Centre, morning briefing, Start studying, photo to notes | Tested with stand-ins; needs `0004_study.sql`; not yet tried on iPad |
 | Spotify by chat and voice | Tested with a stand-in Spotify and Gemini; not yet with the real ones |
 | Phase 8: deployment checks and documentation | Security headers and guide done; live database check passed |
 
@@ -43,6 +44,9 @@ Finally, open it in Safari on the iPad: Share > Add to Home Screen.
 
 ## File storage setup (once)
 Run `supabase/migrations/0002_files.sql` in Supabase > SQL Editor. It creates a private `files` bucket (10 MB per file) that each user can only access inside their own folder.
+
+## Study tools setup (once)
+Run `supabase/migrations/0004_study.sql` in Supabase > SQL Editor.
 
 ## Alerts setup (once)
 1. Run `supabase/migrations/0003_alerts.sql`.

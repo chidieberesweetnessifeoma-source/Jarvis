@@ -20,12 +20,13 @@ beforeAll(async () => {
     create function auth.uid() returns uuid language sql stable as $$ select nullif(current_setting('test.uid', true), '')::uuid $$;
     grant usage on schema auth, public to anon, authenticated;`);
   await db.exec(readFileSync('supabase/migrations/0001_init.sql', 'utf8'));
+  await db.exec(readFileSync('supabase/migrations/0004_study.sql', 'utf8'));
   await db.exec(`insert into auth.users (id) values ('${A}'), ('${B}')`);
 }, 60000);
 
-test('all 25 tables have row level security', async () => {
+test('all 28 tables have row level security', async () => {
   const r = await db.query(`select count(*)::int n from pg_tables where schemaname='public' and rowsecurity`);
-  expect((r.rows[0] as any).n).toBe(25);
+  expect((r.rows[0] as any).n).toBe(28);
 });
 
 test('a user cannot read, change or forge another user\'s rows', async () => {
@@ -38,6 +39,19 @@ test('a user cannot read, change or forge another user\'s rows', async () => {
   expect((await db.query(`delete from tasks returning id`)).rows).toHaveLength(0);
   await expect(db.exec(`insert into tasks (user_id, title) values ('${A}', 'forged')`)).rejects.toThrow();
   await expect(db.exec(`insert into assignments (course_id, title) values ('${A}', 'attach to A')`)).rejects.toThrow();
+});
+
+test('study tools are private to their owner', async () => {
+  await as(A);
+  await db.exec(`insert into examinations (id, title) values ('${A}', 'Contract')`);
+  await db.exec(`insert into study_blocks (exam_id, topic, day, minutes) values ('${A}', 'Offer', '2027-01-01', 30)`);
+  await db.exec(`insert into flashcards (deck, front, back) values ('d', 'q', 'a')`);
+  await db.exec(`insert into case_briefs (name) values ('X v Y')`);
+  await as(B);
+  for (const t of ['study_blocks', 'flashcards', 'case_briefs']) expect((await db.query(`select * from ${t}`)).rows).toHaveLength(0);
+  await expect(db.exec(`insert into study_blocks (exam_id, topic, day, minutes) values ('${A}', 'x', '2027-01-01', 30)`)).rejects.toThrow();
+  await as(null);
+  await expect(db.query('select * from flashcards')).rejects.toThrow(/permission denied/);
 });
 
 test('signed-out visitors get nothing', async () => {

@@ -75,3 +75,26 @@ test('chat tools refuse Spotify when the browser sent no token', async () => {
   const res = await fetch(`${base}/api/tool`, { method: 'POST', headers: { 'content-type': 'application/json', authorization: 'Bearer t' }, body: JSON.stringify({ name: 'spotify_status' }) });
   expect((await res.json()).response.error).toContain('not connected');
 });
+
+const tool = (body: object) => fetch(`${base}/api/tool`, { method: 'POST', headers: { 'content-type': 'application/json', authorization: 'Bearer t' }, body: JSON.stringify(body) }).then((r) => r.json());
+const gen = (body: object) => fetch(`${base}/api/generate`, { method: 'POST', headers: { 'content-type': 'application/json', authorization: 'Bearer t' }, body: JSON.stringify(body) });
+
+test('revision tools save, brief and start a study timer', async () => {
+  expect((await tool({ name: 'add_flashcards', args: { deck: 'Tort', cards: [{ front: 'q', back: 'a' }] } })).response).toEqual({ saved: true });
+  expect(writes).toContain('flashcards');
+  expect((await tool({ name: 'get_briefing', offset: 60 })).response.briefing).toContain('No classes');
+  const start = await tool({ name: 'start_studying', args: { minutes: 50 } });
+  expect(start.client).toEqual({ study: { minutes: 50, goal: '' } });
+});
+test('drafts come back for checking and nothing is saved', async () => {
+  gemini = [say({ text: '```json\n[{"front":"q","back":"a"},{"front":""}]\n```' })];
+  expect(await (await gen({ kind: 'flashcards', topic: 'Offer' })).json()).toEqual({ cards: [{ front: 'q', back: 'a' }] });
+  expect(sent[0].generationConfig).toEqual({ responseMimeType: 'application/json' });
+  gemini = [say({ text: '{"name":"X v Y","facts":"f"}' })];
+  expect((await (await gen({ kind: 'case', text: 'judgment' })).json()).brief).toMatchObject({ name: 'X v Y', facts: 'f', holding: '' });
+  gemini = [say({ text: 'NO TEXT' })];
+  expect((await gen({ kind: 'photo', mime: 'image/jpeg', image: 'A'.repeat(200) })).status).toBe(422);
+  expect((await gen({ kind: 'photo', mime: 'image/svg+xml', image: 'x' })).status).toBe(400);
+  expect((await gen({ kind: 'case' })).status).toBe(400);
+  expect(writes).toEqual([]);
+});

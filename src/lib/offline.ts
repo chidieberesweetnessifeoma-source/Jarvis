@@ -14,6 +14,7 @@ function put(k: string, v: unknown) {
 const DEFAULTS: Record<string, object> = {
   tasks: { category: 'Personal', priority: 2 }, assignments: { priority: 2 }, notes: { body: '', tags: [], pinned: false }, reminders: { done: false },
   personal_goals: { progress: 0, horizon: 'short' }, savings_goals: { saved: 0 }, habits: { frequency: 'daily' },
+  flashcards: { box: 1, reviews: 0, lapses: 0 }, study_blocks: { done: false }, case_briefs: { facts: '', issue: '', holding: '', reasoning: '', notes: '' },
 };
 
 export function applyOps(rows: AnyRow[], table: string, ops: Op[]): AnyRow[] {

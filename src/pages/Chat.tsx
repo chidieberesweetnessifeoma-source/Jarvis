@@ -3,6 +3,7 @@ import { Trash2 } from 'lucide-react';
 import { supabase, type Row } from '../lib/data';
 import type { Health } from '../App';
 import { spotifyHeader } from '../lib/spotify';
+import { startStudyTimer } from '../lib/assist';
 
 export default function Chat({ health, changed }: { health: Health; changed: () => void }) {
   const [convos, setConvos] = useState<Row[]>([]);
@@ -45,6 +46,7 @@ export default function Chat({ health, changed }: { health: Health; changed: () 
       const offset = `${min < 0 ? '-' : '+'}${String(Math.floor(Math.abs(min) / 60)).padStart(2, '0')}:${String(Math.abs(min) % 60).padStart(2, '0')}`;
       const res = await fetch('/api/chat', { method: 'POST', headers: { 'content-type': 'application/json', Authorization: `Bearer ${data.session?.access_token}`, ...(await spotifyHeader(data.session?.user.id ?? '')) }, body: JSON.stringify({ message, conversationId: current, offset }) });
       const body = await res.json().catch(() => ({}));
+      if (body.client?.study) startStudyTimer(body.client.study);
       if (body.actions?.length) changed();
       if (!res.ok) throw new Error([body.error ?? `Server error ${res.status}`, ...(body.actions ?? []).map((a: string) => `Already done: ${a}`)].join(' '));
       setCurrent(body.conversationId);

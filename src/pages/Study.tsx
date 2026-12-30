@@ -61,7 +61,7 @@ export default function Study({ courses, sessions, act }: { courses: Row[]; sess
 
   return (
     <>
-      <section className="card voice">
+      <section className="card voice" onPointerDown={() => { audio.current ??= new AudioContext(); audio.current.resume(); }}>
         {timer ? <>
           <p>{timer.kind === 'focus' ? `Focus${timer.goal ? `: ${timer.goal}` : ''}` : 'Break'}</p>
           <p className="timer" role="timer">{clockText(remaining(timer))}</p>
@@ -102,6 +102,9 @@ export default function Study({ courses, sessions, act }: { courses: Row[]; sess
           <ul className="tasks">{sessions.slice(0, 20).map((s) => <li key={s.id}><span>{s.minutes} min · {name(s.course_id)}{s.focus_goal && ` · ${s.focus_goal}`}<small>{when(s.started_at)}{s.notes && ` — ${s.notes}`}</small></span>
             <button onClick={() => confirm('Delete this session?') && act(() => db.remove('study_sessions', s.id))}>Delete</button></li>)}</ul></section>
         <section className="card"><h2>By course</h2>{byCourse.length ? <ul>{byCourse.map(([c, m]) => <li key={c}>{c}: {m} minutes</li>)}</ul> : <p className="muted">Nothing yet.</p>}</section>
+        <section className="card"><h2>Study playlist</h2><p className="muted">“Start studying” plays this Spotify playlist of yours.</p>
+          <form className="row" onSubmit={(e) => { e.preventDefault(); const value = String(new FormData(e.currentTarget).get('playlist')).trim(); save({ studyPlaylist: value }).then((ok) => ok && setMessage('Study playlist saved.')); }}>
+            <input name="playlist" key={settings.studyPlaylist} defaultValue={settings.studyPlaylist} maxLength={100} placeholder="Playlist name" aria-label="Study playlist" /><button>Save</button></form></section>
         <section className="card"><h2>My study apps</h2><p className="muted">A web app cannot see what is installed, so add the links you use.</p>
           <ul className="tasks">{apps.map((a, i) => <li key={i}><a className="button" href={a.url} target="_blank" rel="noreferrer">Open {a.name}</a><button onClick={() => save({ apps: apps.filter((_, j) => j !== i) })}>Remove</button></li>)}</ul>
           <form className="row" onSubmit={addApp}><input name="name" required maxLength={40} placeholder="App name" aria-label="App name" /><input name="url" required maxLength={300} placeholder="Link" aria-label="App link" /><button>Add app</button></form></section>

@@ -1,7 +1,11 @@
 import { useEffect, useState, type FormEvent } from 'react';
 import { Mic, Volume2 } from 'lucide-react';
 import { db, supabase, type Row } from '../lib/data';
-import { briefing, groupTasks, parseCommand, type SectionId } from '../lib/logic';
+import { offsetNow, openStudyMode, startStudyTimer } from '../lib/assist';
+import { connected, spotify } from '../lib/spotify';
+import { useSettings } from '../lib/settings';
+import { dailyBriefing } from '../../shared/study';
+import { groupTasks, parseCommand, type SectionId } from '../lib/logic';
 import type { Health } from '../App';
 import { TaskList } from './Tasks';
 
@@ -14,6 +18,27 @@ export default function CommandCentre({ data, act, go, name, health }: Props) {
   const [reply, setReply] = useState('');
   const [listening, setListening] = useState(false);
   const [brief, setBrief] = useState('');
+  const { settings } = useSettings();
+  function morningBriefing() {
+    const text = dailyBriefing({ classes: data.timetable_events, assignments: data.assignments, exams: data.examinations, tasks: data.tasks, reminders: data.reminders, events: data.calendar_events, cards: data.flashcards, blocks: data.study_blocks }, new Date(), offsetNow());
+    setBrief(text);
+    speak(text); // spoken straight from the tap, which iPad requires
+  }
+  async function startStudying() {
+    await startStudyTimer({ minutes: 25 });
+    const playlist = String(settings.studyPlaylist ?? '').trim().toLowerCase();
+    const user = supabase ? (await supabase.auth.getSession()).data.session?.user.id ?? '' : '';
+    if (playlist && connected(user)) {
+      try {
+        const api = spotify(user);
+        const [lists, devices] = await Promise.all([api.playlists(), api.devices()]);
+        const list = lists.find((l) => l.name.toLowerCase() === playlist) ?? lists.find((l) => l.name.toLowerCase().includes(playlist));
+        if (!list) throw new Error(`No playlist called ${settings.studyPlaylist}.`);
+        await api.play((devices.find((d) => d.active) ?? devices[0])?.id, { playlist: list.uri });
+      } catch (e) { setReply(`Timer started. Music did not: ${(e as Error).message}`); return; }
+    }
+    openStudyMode();
+  }
   useEffect(() => { const t = setInterval(() => setNow(new Date()), 30_000); return () => { clearInterval(t); window.speechSynthesis?.cancel(); }; }, []);
 
   const { tasks = [], calendar_events: events = [], assignments = [], study_sessions: study = [], personal_goals: goals = [] } = data;
@@ -52,10 +77,10 @@ export default function CommandCentre({ data, act, go, name, health }: Props) {
     setListening(true); setReply(''); rec.start();
   }
 
-  function readAloud() {
+  function speak(text: string) {
     if (!('speechSynthesis' in window)) return setReply('This browser cannot read text aloud.');
     speechSynthesis.cancel();
-    speechSynthesis.speak(new SpeechSynthesisUtterance(brief));
+    speechSynthesis.speak(new SpeechSynthesisUtterance(text));
   }
 
   const list = (rows: Row[], empty: string, line: (r: Row) => string) =>
@@ -78,16 +103,16 @@ export default function CommandCentre({ data, act, go, name, health }: Props) {
       <div className="actions">
         <button onClick={() => go('voice')}>Talk to JARVIS</button>
         <button onClick={() => go('chat')}>Chat with JARVIS</button>
-        <button onClick={() => { try { sessionStorage.setItem('jarvis:tab', 'study'); } catch { /* opens courses */ } go('academic'); }}>Start Study Mode</button>
+        <button onClick={startStudying}>Start studying</button>
         <button onClick={() => go('tasks')}>Add Task</button>
-        <button onClick={() => setBrief(briefing(tasks, events, now))}>Daily Briefing</button>
+        <button onClick={morningBriefing}>Morning briefing</button>
         <button onClick={() => go('academic')}>Open Academic Centre</button>
         <button onClick={() => go('calendar')}>View Calendar</button>
         <button onClick={() => go('goals')}>Manage Goals</button>
       </div>
 
-      {brief && <section className="card"><h2>Daily briefing</h2><p>{brief}</p>
-        <button onClick={readAloud}><Volume2 size={18} />Read aloud (browser voice)</button></section>}
+      {brief && <section className="card"><h2>Morning briefing</h2><p>{brief}</p>
+        <button onClick={() => speak(brief)}><Volume2 size={18} />Read again</button><button onClick={() => speechSynthesis.cancel()}>Stop</button></section>}
 
       <div className="stats">
         <div className="card"><b>{g.overdue.length + g.today.length + g.upcoming.length}</b>Open tasks</div>

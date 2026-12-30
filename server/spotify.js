@@ -89,6 +89,9 @@ export async function runSpotify(token, name, args, ctx) {
       return { playing: Boolean(state?.is_playing), song: state?.item ? named(state.item) : null, devices: devices.map((d) => d.name), playlists: playlists.map((p) => p.name) };
     }
     const result = await (name === 'spotify_play' ? play(token, args) : control(token, args));
+    // Tells the app what changed, so voice mode can get out of the music's way.
+    if ((name === 'spotify_play' && !args.queue) || ['next', 'previous'].includes(args.command)) ctx.client = { ...ctx.client, music: true, paused: false };
+    if (args.command === 'pause') ctx.client = { ...ctx.client, music: false, paused: true };
     ctx.actions.push(`Spotify: ${result}`);
     return { done: true, result };
   } catch (e) { return { error: e.message }; }

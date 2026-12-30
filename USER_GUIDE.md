@@ -23,6 +23,15 @@ Open the address in Chrome or Safari, tap **Share**, then **Add to Home Screen**
 | Memory Centre | See, edit, delete or switch off what JARVIS remembers |
 | Settings / Security | Theme, finance permission, export data, delete account |
 
+## Study tools
+- **Revision Centre > Flashcards and quizzes:** review due cards, take a quiz (needs four cards with different answers), or draft cards with AI and check them before saving.
+- **Case briefs:** type one, or draft from a judgment you paste or upload. Always check drafts against the judgment.
+- **Study plan:** add exams with dates, list topics, press Build plan. Press it again after missed days.
+- **Moot and oral practice:** JARVIS plays judge or examiner. Press Get feedback when you finish.
+- **Command Centre:** Morning briefing reads your day aloud. Start studying begins a 25-minute timer and your study playlist (set its name in Academic > Study Mode).
+- **Notes > Photo to notes:** check the text against your photo before saving.
+- **Voice and Spotify:** music pauses while you talk. If you ask for a song, voice closes after replying so the music can play.
+
 ## Limits to know
 - **Offline:** after you have opened JARVIS once with internet, you can view your saved data and add, edit or delete records without it. Changes are sent when JARVIS is open and the connection returns. Chat, voice, files, settings and your account still need internet.
 - If you edit the same record on two devices while one is offline, the change sent last wins.

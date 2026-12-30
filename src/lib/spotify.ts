@@ -104,7 +104,7 @@ export const spotify = (user: string) => ({
     return (r?.tracks?.items ?? []).filter(Boolean).map(track);
   },
   async playlists(): Promise<{ uri: string; name: string }[]> {
-    const r = await call(user, 'GET', '/me/playlists?limit=20');
+    const r = await call(user, 'GET', '/me/playlists?limit=50');
     return (r?.items ?? []).filter(Boolean).map((p: any) => ({ uri: p.uri, name: p.name }));
   },
 });
@@ -113,4 +113,28 @@ export const spotify = (user: string) => ({
 export async function spotifyHeader(user: string): Promise<Record<string, string>> {
   if (!connected(user)) return {};
   try { return { 'x-spotify-token': await accessToken(user) }; } catch { return {}; }
+}
+
+export type MusicChange = { music?: boolean; paused?: boolean };
+export type Held = { device?: string } | null;
+
+/** Pauses music before the microphone opens. Returns what to resume, or null if nothing was playing. */
+export async function holdMusic(user: string): Promise<Held> {
+  if (!connected(user)) return null;
+  try {
+    const s = await call(user, 'GET', '/me/player');
+    if (!s?.is_playing) return null;
+    await call(user, 'PUT', '/me/player/pause');
+    return { device: s.device?.id };
+  } catch { return null; }
+}
+/** After voice ends: starts the music again if it was held, or if JARVIS was asked to play something. */
+export async function releaseMusic(user: string, held: Held, change: MusicChange, stillWanted = () => true) {
+  if (change.paused || (!held && !change.music) || !connected(user)) return true;
+  try {
+    await new Promise((done) => setTimeout(done, 1200)); // iPad needs a moment after the microphone closes
+    const s = await call(user, 'GET', '/me/player');
+    if (!s?.is_playing && stillWanted()) await spotify(user).play(s?.device?.id ?? held?.device);
+    return true;
+  } catch { return false; }
 }

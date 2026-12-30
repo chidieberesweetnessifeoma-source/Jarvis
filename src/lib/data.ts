@@ -8,7 +8,10 @@ export const supabase: SupabaseClient | null = url && key ? createClient(url, ke
 export type Row = { id: string; created_at: string; [k: string]: any };
 export const TABLES = ['profiles','preferences','conversations','messages','tasks','courses','assignments','examinations',
   'timetable_events','study_sessions','grades','notes','folders','calendar_events','reminders','transactions','budgets',
-  'savings_goals','personal_goals','habits','habit_logs','uploaded_files','saved_memories','automations','automation_logs'];
+  'savings_goals','personal_goals','habits','habit_logs','uploaded_files','saved_memories','automations','automation_logs','flashcards','case_briefs','study_blocks'];
+// Added after launch: the app must keep working before their setup file has been run.
+const LATER = ['flashcards', 'case_briefs', 'study_blocks'];
+export const missing = new Set<string>();
 
 const k = (t: string) => `jarvis:${t}`;
 function readLocal(t: string): Row[] {
@@ -64,6 +67,8 @@ export const db = {
     const all: Row[] = [];
     for (;;) {
       const r = await supabase.from(t).select('*').order('created_at', { ascending: false }).order(t === 'preferences' ? 'user_id' : 'id').range(all.length, all.length + 999).abortSignal(limit());
+      if (r.error && LATER.includes(t) && /PGRST205|42P01/.test(r.error.code)) { missing.add(t); return applyOps([], t, pending(userId)) as Row[]; }
+      missing.delete(t);
       if (r.error) {
         if (outcome(r, 'update') === 'retry') return fromDevice(r.error.message);
         throw new Error(r.error.message);

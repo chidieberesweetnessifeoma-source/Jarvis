@@ -5,7 +5,10 @@ export type Line = { role: 'user' | 'assistant'; content: string; open: boolean 
 type Events = {
   state: (s: State) => void; lines: (l: Line[]) => void; error: (m: string) => void; changed: () => void;
   authorise: () => Promise<Record<string, string>>;
+  client: (c: { music?: boolean; paused?: boolean; study?: { minutes: number; goal?: string } }) => void;
+  yielded: () => void;
 };
+export type Practice = { mode: 'moot' | 'viva'; side: string; topic: string };
 const URL_BASE = 'wss://generativelanguage.googleapis.com/ws/google.ai.generativelanguage.v1beta.GenerativeService.BidiGenerateContentConstrained';
 
 /** One live conversation: microphone up, speech down, over a WebSocket to Gemini. */
@@ -13,9 +16,14 @@ export class VoiceSession {
   private ws?: WebSocket; private ctx?: AudioContext; private mic?: MediaStream; private gain?: GainNode;
   private playing = new Set<AudioBufferSourceNode>(); private nextAt = 0;
   private silenced = false; private cancelled = new Set<string>(); private ended = false; private ready = false;
+  // Set when music has been started: the session ends after the reply so the song cannot talk over you.
+  private yielding = false; private closing?: ReturnType<typeof setTimeout>; private fallback?: ReturnType<typeof setTimeout>;
   lines: Line[] = [];
+  private calls: Promise<void>[] = [];
+  /** Resolves once every action asked for in this session has finished. */
+  settled() { return Promise.allSettled(this.calls); }
 
-  constructor(private on: Events) {}
+  constructor(private on: Events, private practice?: Practice) {}
 
   /** Call directly from a button press: iPad only allows audio that starts from a tap. */
   async start(volume: number) {
@@ -31,7 +39,7 @@ export class VoiceSession {
       await this.ctx.audioWorklet.addModule('/mic-worklet.js');
       const min = -new Date().getTimezoneOffset();
       const offset = `${min < 0 ? '-' : '+'}${String(Math.floor(Math.abs(min) / 60)).padStart(2, '0')}:${String(Math.abs(min) % 60).padStart(2, '0')}`;
-      const res = await fetch('/api/voice-token', { method: 'POST', headers: await this.on.authorise(), body: JSON.stringify({ offset }) });
+      const res = await fetch('/api/voice-token', { method: 'POST', headers: await this.on.authorise(), body: JSON.stringify({ offset, practice: this.practice }) });
       const body = await res.json().catch(() => ({}));
       if (!res.ok) throw new Error(body.error ?? `Server error ${res.status}`);
       if (this.ended) return this.release();
@@ -64,7 +72,11 @@ export class VoiceSession {
   }
 
   private receive(m: any) {
-    if (m.setupComplete) { this.ready = true; this.startMic(); this.on.state('listening'); return; }
+    if (m.setupComplete) {
+      this.ready = true; this.startMic(); this.on.state('listening');
+      if (this.practice) this.send({ realtimeInput: { text: 'Please begin.' } }); // the judge or examiner speaks first
+      return;
+    }
     const c = m.serverContent;
     if (c) {
       if (c.interrupted) { this.flush(); this.silenced = false; this.close(); this.on.state('listening'); }
@@ -76,9 +88,10 @@ export class VoiceSession {
       if (c.turnComplete || c.interactionStatus === 'IDLE') {
         this.silenced = false; this.close();
         if (!this.playing.size) this.on.state('listening');
+        if (this.yielding) this.closeSoon();
       }
     }
-    if (m.toolCall) for (const call of m.toolCall.functionCalls ?? []) this.runTool(call);
+    if (m.toolCall) for (const call of m.toolCall.functionCalls ?? []) this.calls.push(this.runTool(call));
     for (const id of m.toolCallCancellation?.ids ?? []) this.cancelled.add(id);
     if (m.goAway) this.on.error('Gemini is about to end this session. Press Start again after it closes.');
   }
@@ -93,6 +106,8 @@ export class VoiceSession {
         response = body.response;
         for (const a of body.actions) { this.close(); this.add('assistant', `✓ ${a}`); this.close(); }
         if (body.actions.length) this.on.changed();
+        if (body.client) this.on.client(body.client);
+        if (body.client?.music) this.yieldToMusic();
       }
     } catch { /* the model is told it failed */ }
     if (!this.cancelled.has(call.id)) this.send({ toolResponse: { functionResponses: [{ id: call.id, name: call.name, response }] } });
@@ -107,9 +122,17 @@ export class VoiceSession {
     source.buffer = buffer; source.connect(this.gain!);
     this.nextAt = Math.max(this.nextAt, this.ctx.currentTime + 0.05);
     source.start(this.nextAt); this.nextAt += buffer.duration;
+    clearTimeout(this.closing); // more of the reply is still arriving
     this.playing.add(source); this.on.state('speaking');
-    source.onended = () => { this.playing.delete(source); if (!this.playing.size && !this.ended) this.on.state('listening'); };
+    source.onended = () => { this.playing.delete(source); if (!this.playing.size && !this.ended) { this.on.state('listening'); if (this.yielding) this.closeSoon(); } };
   }
+  private yieldToMusic() {
+    if (this.ended) return;
+    this.yielding = true; this.setMuted(true);
+    clearTimeout(this.fallback); this.fallback = setTimeout(() => this.finishYield(), 12000);
+  }
+  private closeSoon() { clearTimeout(this.closing); this.closing = setTimeout(() => { if (!this.playing.size) this.finishYield(); }, 1500); }
+  private finishYield() { if (this.ended) return; this.on.yielded(); this.stop(); }
   private flush() { for (const s of this.playing) { s.onended = null; s.stop(); } this.playing.clear(); this.nextAt = 0; }
 
   private add(role: Line['role'], text: string) {
@@ -132,6 +155,6 @@ export class VoiceSession {
   private release() { this.mic?.getTracks().forEach((t) => t.stop()); if (this.ctx && this.ctx.state !== 'closed') this.ctx.close(); }
   stop() {
     if (this.ended) return;
-    this.ended = true; this.flush(); this.ws?.close(); this.release(); this.on.state('idle');
+    this.ended = true; clearTimeout(this.closing); clearTimeout(this.fallback); this.flush(); this.ws?.close(); this.release(); this.on.state('idle');
   }
 }

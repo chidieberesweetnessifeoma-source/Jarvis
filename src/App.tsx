@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import type { Session } from '@supabase/supabase-js';
-import { Activity, Bot, Brain, Calendar, CheckSquare, FileText, Folder, GraduationCap, LayoutDashboard, Menu, MessageSquare, Mic, Music, Settings as Cog, Shield, Target, Wallet, Zap } from 'lucide-react';
+import { Activity, BookOpen, Bot, Brain, Calendar, CheckSquare, FileText, Folder, GraduationCap, LayoutDashboard, Menu, MessageSquare, Mic, Music, Settings as Cog, Shield, Target, Wallet, Zap } from 'lucide-react';
 import { db, setUser, supabase, sync, type Row } from './lib/data';
 import { clearFailed, failed, forget, pending } from './lib/offline';
 import SyncBar from './components/SyncBar';
@@ -16,6 +16,7 @@ import CalendarPage from './pages/Calendar';
 import Daily from './pages/Daily';
 import Notes from './pages/Notes';
 import Academic from './pages/Academic';
+import Revision from './pages/Revision';
 import Files from './pages/Files';
 import Finance from './pages/Finance';
 import Goals from './pages/Goals';
@@ -25,7 +26,7 @@ import { readCallback } from './lib/shortcuts';
 import { CALLBACK, finishConnect } from './lib/spotify';
 import { Security, Settings } from './pages/Settings';
 
-const ICONS = { command: LayoutDashboard, chat: MessageSquare, voice: Mic, daily: Activity, academic: GraduationCap, calendar: Calendar,
+const ICONS = { command: LayoutDashboard, chat: MessageSquare, voice: Mic, daily: Activity, academic: GraduationCap, revision: BookOpen, calendar: Calendar,
   tasks: CheckSquare, notes: FileText, finance: Wallet, goals: Target, automation: Zap, files: Folder, media: Music, memory: Brain, settings: Cog, security: Shield };
 export type Theme = 'cyber' | 'quantum' | 'arctic' | 'minimal';
 export type Health = 'checking' | 'offline' | { aiKey: boolean };
@@ -72,7 +73,7 @@ function Shell({ session }: { session: Session | null }) {
   const [spotifyNotice, setSpotifyNotice] = useState('');
 
   const reload = useCallback(async () => {
-    const tables = ['tasks', 'calendar_events', 'assignments', 'study_sessions', 'personal_goals', 'reminders', 'notes', 'folders', 'courses', 'timetable_events', 'examinations', 'grades', 'uploaded_files', 'transactions', 'budgets', 'savings_goals', 'habits', 'habit_logs', 'automations', 'automation_logs'];
+    const tables = ['tasks', 'calendar_events', 'assignments', 'study_sessions', 'personal_goals', 'reminders', 'notes', 'folders', 'courses', 'timetable_events', 'examinations', 'grades', 'uploaded_files', 'transactions', 'budgets', 'savings_goals', 'habits', 'habit_logs', 'automations', 'automation_logs', 'flashcards', 'case_briefs', 'study_blocks'];
     try {
       const rows = await Promise.all(tables.map((t) => db.list(t)));
       setData(Object.fromEntries(tables.map((t, i) => [t, rows[i]])));
@@ -162,6 +163,7 @@ function Shell({ session }: { session: Session | null }) {
           : page === 'settings' ? <Settings theme={theme} setTheme={setTheme} session={session} health={health} />
           : page === 'chat' ? <Chat health={health} changed={reload} />
           : page === 'academic' ? <Academic data={data} act={act} />
+          : page === 'revision' ? <Revision data={data} act={act} health={health} changed={reload} />
           : page === 'files' ? <Files files={data.uploaded_files ?? []} act={act} />
           : page === 'finance' ? <Finance data={data} act={act} />
           : page === 'goals' ? <Goals data={data} act={act} />
