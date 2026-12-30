@@ -4,6 +4,7 @@ import { chat } from './chat.js';
 import { tool, voiceToken } from './voice.js';
 import { fileStudy } from './study.js';
 import { generate } from './generate.js';
+import { major } from './major.js';
 import { alertSend, alertTest, vapid } from './push.js';
 
 const app = express();
@@ -20,6 +21,7 @@ app.post('/api/voice-token', rateLimit({ windowMs: 60_000, limit: 6 }), express.
 app.post('/api/tool', express.json({ limit: '100kb' }), tool);
 app.post('/api/file-study', rateLimit({ windowMs: 60_000, limit: 10 }), express.json({ limit: '8kb' }), fileStudy);
 app.post('/api/generate', rateLimit({ windowMs: 60_000, limit: 10 }), express.json({ limit: '4mb' }), generate);
+app.post('/api/major', rateLimit({ windowMs: 60_000, limit: 40 }), express.json({ limit: '1mb' }), major);
 app.post('/api/alert-send', express.json({ limit: '4kb' }), alertSend);
 app.post('/api/alert-test', rateLimit({ windowMs: 60_000, limit: 5 }), alertTest);
 app.use('/api', (_req, res) => res.status(404).json({ error: 'Not found' }));

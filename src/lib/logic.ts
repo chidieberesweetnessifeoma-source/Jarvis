@@ -2,7 +2,7 @@ import type { Row } from './data';
 
 export const SECTIONS = [
   ['command','Command Centre'],['chat','JARVIS Chat'],['voice','Live Voice Assistant'],['daily','Daily Assistant'],
-  ['academic','Academic Intelligence'],['revision','Revision Centre'],['calendar','Calendar'],['tasks','Task Manager'],['notes','Notes and Knowledge'],
+  ['academic','Academic Intelligence'],['revision','Revision Centre'],['exam','Exam Hall'],['brain','Second Brain'],['writing','Writing Studio'],['opportunities','Opportunities'],['calendar','Calendar'],['tasks','Task Manager'],['notes','Notes and Knowledge'],
   ['finance','Personal Finance'],['goals','Goals and Habits'],['automation','Automation Centre'],['files','File Manager'],
   ['media','Media Centre'],['memory','Memory Centre'],['settings','Settings'],['security','Security and Privacy'],
 ] as const;

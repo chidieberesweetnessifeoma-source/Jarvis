@@ -22,6 +22,7 @@ Day-to-day use: see [USER_GUIDE.md](USER_GUIDE.md). Database check: `supabase/se
 | Revision Centre, morning briefing, Start studying, photo to notes | Tested with stand-ins; needs `0004_study.sql`; not yet tried on iPad |
 | Spotify by chat and voice | Tested with a stand-in Spotify and Gemini; not yet with the real ones |
 | Morning briefing alert, Ask a file, answer marking, web research | Tested with stand-ins; not yet on iPad or with real Tavily |
+| Exam Hall, Second Brain, Writing Studio, Opportunity Tracker | Tested with stand-ins; needs `0007_major.sql`; not yet on iPad |
 | Phase 8: deployment checks and documentation | Security headers and guide done; live database check passed |
 
 ## Setup stage 1: database (works in Safari on iPad)
@@ -58,6 +59,9 @@ Run `supabase/migrations/0006_morning.sql` in Supabase > SQL Editor. Choose the 
 ## Web research setup (once)
 1. Sign up at tavily.com (free plan: 1,000 searches a month, no card needed).
 2. In Vercel add `TAVILY_API_KEY` (no `VITE_` prefix) and redeploy.
+
+## Exam Hall, Second Brain, Writing Studio, Opportunities (once)
+Run `supabase/migrations/0007_major.sql` in Supabase > SQL Editor. Searching for opportunities also needs `TAVILY_API_KEY`.
 
 ## Alerts setup (once)
 1. Run `supabase/migrations/0003_alerts.sql`.

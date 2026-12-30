@@ -251,12 +251,12 @@ const offsetMinutes = (o) => (o[0] === '-' ? -1 : 1) * (Number(o.slice(1, 3)) * 
 
 class Friendly extends Error { constructor(status, message) { super(message); this.status = status; } }
 
-export async function gemini(system, contents, tools = TOOLS, generationConfig) {
+export async function gemini(system, contents, tools = TOOLS, generationConfig, timeout = 25_000) {
   const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(MODEL())}:generateContent`, {
     method: 'POST',
     headers: { 'content-type': 'application/json', 'x-goog-api-key': process.env.GEMINI_API_KEY },
     body: JSON.stringify({ system_instruction: { parts: [{ text: system }] }, contents, ...(tools && { tools: [{ functionDeclarations: tools }] }), ...(generationConfig && { generationConfig }) }),
-    signal: AbortSignal.timeout(25_000),
+    signal: AbortSignal.timeout(timeout),
   });
   if (res.status === 429) throw new Friendly(429, 'The free Gemini limit has been reached. Wait a minute, or try again tomorrow if it keeps happening.');
   if (!res.ok) {

@@ -72,3 +72,15 @@ Revision Centre > Answer marking. Choose problem question or essay, enter the qu
 
 ## Web research
 In chat or voice, start with "Search the web for...". The answer and its source links appear on screen (voice does not read them out). Open the sources and check points of law.
+
+## Exam Hall
+Set a topic, note or file, the number of questions and the time. The clock keeps running if you leave. Submit for AI marking; your weakest topics are listed first. Scores are practice guidance.
+
+## Second Brain
+Ask a question about your own notes, cases, flashcards and files. After uploading files, tap "Make new files searchable" once. Notes tagged "private" are left out.
+
+## Writing Studio
+Start a draft, press Save often, and use Plan it, Give feedback or Check citations. Export to Word when done. Confirm every case and citation yourself.
+
+## Opportunities
+Add scholarships, internships and moots with deadlines; a reminder is set three days before. Search results are unchecked: confirm them on the official page. My CV builds a simple Word CV.
