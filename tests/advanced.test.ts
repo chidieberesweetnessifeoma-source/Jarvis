@@ -41,3 +41,15 @@ test('evening check-in goes once, and the new tables are private', async () => {
   for (const t of ['lectures', 'mastery_log']) expect((await db.query(`select * from ${t}`)).rows).toHaveLength(0);
   await expect(db.query('select private.send_checkins()')).rejects.toThrow(/permission denied/);
 }, 60000);
+
+import { catchUp, risks } from '../shared/guardian';
+test('catch-up spreads overdue work and never passes the exam', () => {
+  const now = new Date('2026-06-10T12:00:00');
+  const tasks = [1, 2, 3, 4].map((n) => ({ id: `t${n}`, title: 'x', due_at: '2026-06-01T10:00:00', completed_at: null }));
+  const moves = catchUp({ tasks, blocks: [{ id: 'b', topic: 'y', day: '2026-06-02', done: false, exam_id: 'e' }], exams: [{ id: 'e', starts_at: '2026-06-12T09:00:00' }] }, now);
+  expect(moves.filter((m) => m.to === '2026-06-11').length).toBe(3);
+  expect(moves.find((m) => m.id === 'b')!.to < '2026-06-12').toBe(true);
+  expect(moves.every((m) => m.to > '2026-06-09')).toBe(true);
+  expect(risks({ tasks }, now)[0].level).toBe('high');
+  expect(risks({}, now)).toEqual([]);
+});

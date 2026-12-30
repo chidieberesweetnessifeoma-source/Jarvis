@@ -33,6 +33,9 @@ export default function AlertSettings() {
           <label>Daily morning briefing<select value={String(settings.briefHour ?? 7)} onChange={(e) => save({ briefHour: Number(e.target.value) })}>
             <option value="-1">Off</option>{Array.from({ length: 24 }, (_, h) => <option key={h} value={h}>{String(h).padStart(2, '0')}:00</option>)}</select></label>
           <p className="muted">Today's classes and what is due, sent to devices with alerts on. Needs the 0006 setup step.</p>
+          <label>Evening check-in (weekly report on Sundays)<select value={String(settings.eveningHour ?? 19)} onChange={(e) => save({ eveningHour: Number(e.target.value) })}>
+            <option value="-1">Off</option>{Array.from({ length: 24 }, (_, h) => <option key={h} value={h}>{String(h).padStart(2, '0')}:00</option>)}</select></label>
+          <p className="muted">Needs the 0008 setup step.</p>
           {error && <p role="alert">{error}</p>}
           <div className="row">
             <button className="primary" onClick={() => run(async () => { await enable(key); setOn(true); return 'Alerts are on for this device.'; })}>{on ? 'Reconnect alerts' : 'Turn on alerts'}</button>
