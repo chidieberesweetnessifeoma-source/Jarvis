@@ -25,14 +25,16 @@ const notReady = (e) => new Error(/schema cache|does not exist/i.test(e.message)
 const rows = async (query, optional) => { const r = await query; if (r.error) { if (optional && /schema cache|does not exist/i.test(r.error.message)) return []; throw notReady(r.error); } return r.data ?? []; };
 
 export async function library(sb) {
-  const [notes, cases, cards, texts, files] = await Promise.all([
+  const [notes, cases, cards, texts, files, lectures] = await Promise.all([
     rows(sb.from('notes').select('title,body,tags').order('created_at', { ascending: false }).limit(500)),
     rows(sb.from('case_briefs').select('name,citation,topic,facts,issue,holding,reasoning,notes').limit(300), true),
     rows(sb.from('flashcards').select('deck,front,back').limit(1000), true),
     rows(sb.from('file_texts').select('file_id,body').limit(500), true),
-    rows(sb.from('uploaded_files').select('id,name').limit(500))]);
+    rows(sb.from('uploaded_files').select('id,name').limit(500)),
+    rows(sb.from('lectures').select('title,transcript,notes').limit(200), true)]);
   const name = new Map(files.map((f) => [f.id, f.name]));
   return [
+    ...lectures.filter((l) => l.notes || l.transcript).map((l) => ({ source: `Lecture: ${l.title}`, text: `${l.notes}\n${l.transcript}` })),
     ...notes.filter((n) => !(n.tags ?? []).some((t) => t.toLowerCase() === 'private')).map((n) => ({ source: `Note: ${n.title}`, text: `${n.body ?? ''}` || n.title })),
     ...cases.map((c) => ({ source: `Case: ${c.name}`, text: [c.citation, c.topic, c.facts, c.issue, c.holding, c.reasoning, c.notes].filter(Boolean).join('\n') || c.name })),
     ...cards.map((c) => ({ source: `Flashcard deck: ${c.deck}`, text: `${c.front}\n${c.back}` })),

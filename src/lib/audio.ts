@@ -23,3 +23,15 @@ export function decodePcm16(b64: string): Float32Array {
   }
   return out;
 }
+
+/** Puts a WAV header on base64 16-bit mono PCM, a format every reader accepts. */
+export function wavFromPcm16(pcm: string, rate = 16000): string {
+  const data = atob(pcm);
+  const head = new DataView(new ArrayBuffer(44));
+  const tag = (at: number, s: string) => { for (let i = 0; i < 4; i++) head.setUint8(at + i, s.charCodeAt(i)); };
+  tag(0, 'RIFF'); head.setUint32(4, 36 + data.length, true); tag(8, 'WAVE'); tag(12, 'fmt ');
+  head.setUint32(16, 16, true); head.setUint16(20, 1, true); head.setUint16(22, 1, true);
+  head.setUint32(24, rate, true); head.setUint32(28, rate * 2, true); head.setUint16(32, 2, true); head.setUint16(34, 16, true);
+  tag(36, 'data'); head.setUint32(40, data.length, true);
+  return btoa(String.fromCharCode(...new Uint8Array(head.buffer)) + data);
+}

@@ -23,6 +23,7 @@ Day-to-day use: see [USER_GUIDE.md](USER_GUIDE.md). Database check: `supabase/se
 | Spotify by chat and voice | Tested with a stand-in Spotify and Gemini; not yet with the real ones |
 | Morning briefing alert, Ask a file, answer marking, web research | Tested with stand-ins; not yet on iPad or with real Tavily |
 | Exam Hall, Second Brain, Writing Studio, Opportunity Tracker | Tested with stand-ins; needs `0007_major.sql`; not yet on iPad |
+| Mastery Engine, Autopilot, Guardian, Virtual Courtroom, Research Desk, Lecture Intelligence | Tested with stand-ins; need `0008_advanced.sql`; not yet on iPad |
 | Phase 8: deployment checks and documentation | Security headers and guide done; live database check passed |
 
 ## Setup stage 1: database (works in Safari on iPad)
@@ -62,6 +63,9 @@ Run `supabase/migrations/0006_morning.sql` in Supabase > SQL Editor. Choose the 
 
 ## Exam Hall, Second Brain, Writing Studio, Opportunities (once)
 Run `supabase/migrations/0007_major.sql` in Supabase > SQL Editor. Searching for opportunities also needs `TAVILY_API_KEY`.
+
+## Advanced features setup (once, after alerts)
+Run `supabase/migrations/0008_advanced.sql` in Supabase > SQL Editor. Research Desk also needs `TAVILY_API_KEY`.
 
 ## Alerts setup (once)
 1. Run `supabase/migrations/0003_alerts.sql`.

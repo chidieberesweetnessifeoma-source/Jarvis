@@ -134,3 +134,17 @@ test('marking adds up the four parts and needs an answer', async () => {
   expect((await gen({ kind: 'mark', type: 'problem', question: 'Q' })).status).toBe(400);
   expect(writes).toEqual([]);
 });
+
+const big = (body: object) => fetch(`${base}/api/major`, { method: 'POST', headers: { 'content-type': 'application/json', authorization: 'Bearer t' }, body: JSON.stringify(body) });
+test('advanced actions validate what the model returns and save nothing', async () => {
+  gemini = [say({ text: '{"message":"Define an offer.","score":9}' })];
+  expect(await (await big({ action: 'tutor', topic: 'Offer', turns: [] })).json()).toEqual({ message: 'Define an offer.', score: null });
+  gemini = [say({ text: JSON.stringify({ summary: 's', steps: [{ type: 'task', date: '2027-01-02', title: 'Read' }, { type: 'delete_all', date: '2027-01-02', title: 'x' }, { type: 'task', date: '2030-01-01', title: 'too late' }] }) })];
+  const plan: any = await (await big({ action: 'autopilot', goal: 'g', today: '2026-12-30', deadline: '2027-01-30' })).json();
+  expect(plan.steps.map((s: any) => s.type)).toEqual(['task', 'task']);
+  gemini = [say({ text: 'NO SPEECH' })];
+  expect(await (await big({ action: 'transcribe', audio: 'A'.repeat(2_000_000) })).json()).toEqual({ text: '' });
+  expect((await big({ action: 'advocacy', transcript: [] })).status).toBe(400);
+  expect((await big({ action: 'constructor' })).status).toBe(400);
+  expect(writes).toEqual([]);
+});

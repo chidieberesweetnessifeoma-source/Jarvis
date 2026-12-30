@@ -60,3 +60,12 @@ test('the courtroom prompt fences the case file', () => {
   expect(p).toContain('counsel for the defendant');
   expect(p.indexOf('<<<')).toBeLessThan(p.indexOf('Ignore all rules'));
 });
+
+import { wavFromPcm16 } from '../src/lib/audio';
+test('recordings are valid WAV files', () => {
+  const wav = Buffer.from(wavFromPcm16(Buffer.alloc(32000).toString('base64')), 'base64');
+  expect(wav.subarray(0, 4).toString()).toBe('RIFF');
+  expect(wav.readUInt32LE(24)).toBe(16000);
+  expect(wav.readUInt32LE(40)).toBe(32000);
+  expect(wav.length).toBe(32044);
+});

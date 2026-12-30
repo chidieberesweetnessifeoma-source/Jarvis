@@ -84,3 +84,21 @@ Start a draft, press Save often, and use Plan it, Give feedback or Check citatio
 
 ## Opportunities
 Add scholarships, internships and moots with deadlines; a reminder is set three days before. Search results are unchecked: confirm them on the official page. My CV builds a simple Word CV.
+
+## Mastery Engine
+Shows how well each topic is known from your cards, mocks and lessons. Tap "Teach me" for a question-by-question lesson.
+
+## Autopilot
+Give a goal, date and weekly hours. Untick anything you do not want, then approve.
+
+## Guardian
+Shows what is slipping, offers a catch-up plan and sets the evening check-in time.
+
+## Virtual Courtroom
+Get or write a case, choose your side, enter court. Say "objection" to object. End the conversation, then ask for your score.
+
+## Research Desk
+Ask a legal question to get a memo with sources. Check each authority in the original.
+
+## Lecture Intelligence
+Record only with permission, and keep JARVIS on screen. Afterwards open the lecture and tap "Make notes and cards".
