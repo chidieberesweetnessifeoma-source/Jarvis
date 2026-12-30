@@ -28,7 +28,7 @@ export function catchUp({ tasks = [], blocks = [], exams = [] }, now = new Date(
   const items = [
     ...tasks.filter((t) => !t.completed_at && t.due_at && new Date(t.due_at) < now).map((t) => ({ table: 'tasks', id: t.id, title: t.title, from: day(t.due_at), limit: null })),
     ...blocks.filter((b) => !b.done && b.day < today && !(last.get(b.exam_id) < today)).map((b) => ({ table: 'study_blocks', id: b.id, title: b.topic, from: b.day, limit: last.get(b.exam_id) ?? null })),
-  ].sort((a, b) => a.from.localeCompare(b.from));
+  ].sort((a, b) => (a.limit ?? '9').localeCompare(b.limit ?? '9') || a.from.localeCompare(b.from)); // sessions tied to an exam get the early days
   return items.map((item) => {
     let to = day(plus(now, 1));
     for (let n = 1; n <= 60; n++) {
