@@ -48,7 +48,8 @@ test('a mission runs four steps, then tells only its owner', async () => {
   expect(first.body.material).not.toMatch(/hidden|theirs/);
   await run(); // still waiting: nothing is sent twice
   expect((await db.query('select * from net.calls')).rows).toHaveLength(1);
-  await answer(502, { error: 'This step failed.' }); await run(); await run(); // failure, then retry
+  await answer(502, { error: 'This step failed.' }); await run(); // a failure
+  await db.exec('update missions set retry_after = null'); await run(); // then the retry
   for (let i = 0; i < 4; i++) { await answer(200, { result: `r${i}` }); await run(); await run(); }
   const m = (await db.query('select * from missions')).rows[0] as any;
   expect(m.status).toBe('Ready');

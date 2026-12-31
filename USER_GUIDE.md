@@ -105,3 +105,21 @@ Record only with permission, and keep JARVIS on screen. Afterwards open the lect
 
 ## Law Firm
 Choose an area and tap **Take a new client**. Each matter has four steps: interview, advice memo, clause redline and argument. The supervising partner marks each one, and the client's news changes what happens next. Steps have due dates; late work loses a mark. Closing matters with good averages earns promotion. All people and companies are invented.
+
+## Law Firm
+Take a new client, interview them, then work through advice, drafting and a hearing. A partner marks each step; late work loses a mark.
+
+## Mission Mode
+Give one order, such as "Get me ready for Friday's contract test". It runs while JARVIS is closed and alerts you when ready. Your order is searched on the web, so leave out personal details.
+
+## Live Classroom
+Choose a topic, press Start practice, and interrupt whenever you like. Diagrams appear on the board.
+
+## JARVIS Sight
+Turn the camera on, then start the conversation. Do not show ID cards, bank details or other people.
+
+## Law Universe
+A map of the topics, cases and statutes in what you have saved. Tap a point to study it.
+
+## Past Questions
+Choose up to 6 past papers, or paste questions. It shows what has come up before, not what will come up.

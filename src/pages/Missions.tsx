@@ -37,8 +37,8 @@ export default function Missions({ data, act, changed }: { data: Record<string, 
       <p className="muted">It runs even when JARVIS is closed, using your notes (not ones tagged private) and case briefs. Your order is also searched on the web, so leave out personal details. It needs closed-app alerts set up, and takes about 5 to 10 minutes.</p>
       {message && <p role="status">{message}</p>}
       <section className="card"><h2>Missions</h2>{!missions.length && <p className="muted">No missions yet.</p>}
-        <ul className="tasks">{missions.map((m) => <li key={m.id}><span>{m.goal}<small>{m.status === 'Ready' ? 'Ready' : m.status === 'Failed' ? `Stopped: ${m.error}` : m.status === 'Queued' ? 'Waiting to start (within a minute)' : `${STAGES[m.stage]} (${m.stage + 1} of 4)`}</small></span>
-          <span className="row">{m.status === 'Failed' && <button onClick={() => act(() => db.update('missions', m.id, { status: 'Working', attempts: 0, error: null }))}>Try again</button>}
+        <ul className="tasks">{missions.map((m) => <li key={m.id}><span>{m.goal}<small>{m.status === 'Ready' ? 'Ready' : m.status === 'Failed' ? `Stopped: ${m.error}` : m.status === 'Queued' ? 'Waiting to start (within a minute)' : `${STAGES[m.stage]} (${m.stage + 1} of 4)`}{m.status !== 'Failed' && m.error ? `. ${m.error}` : ''}</small></span>
+          <span className="row">{m.status === 'Failed' && <button onClick={() => act(() => db.update('missions', m.id, { status: 'Working', attempts: 0, error: null, retry_after: null }))}>Try again</button>}
             {Object.keys(m.results ?? {}).length > 0 && <button onClick={() => setOpenId(m.id === openId ? '' : m.id)}>{m.id === openId ? 'Close' : 'Open'}</button>}
             <button onClick={() => confirm(`Delete “${m.goal}”?`) && act(() => db.remove('missions', m.id))}>Delete</button></span></li>)}</ul></section>
       {open && <>

@@ -8,7 +8,8 @@ create table public.missions (
   stage int not null default 0 check (stage between 0 and 4),
   attempts int not null default 0,
   results jsonb not null default '{}',
-  error text
+  error text,
+  retry_after timestamptz
 );
 create table public.past_reports (
   id uuid primary key default gen_random_uuid(),
@@ -45,17 +46,23 @@ begin
     select * into k from private.mission_calls where mission_id = m.id;
     if not found then
       if exists (select 1 from private.mission_calls where user_id = m.user_id) then continue; end if;
-      if (select count(*) from private.mission_log where user_id = m.user_id and sent_at > now() - interval '24 hours') >= 30 then continue; end if;
-      select left(coalesce(string_agg(piece, E'\n\n'), ''), 60000) into material from (
-        (select 'Note: ' || title || E'\n' || left(coalesce(body, ''), 4000) as piece from public.notes
-          where user_id = m.user_id and not exists (select 1 from unnest(tags) g where lower(g) = 'private') order by created_at desc limit 40)
-        union all
-        (select 'Case: ' || name || E'\n' || left(concat_ws(E'\n', topic, issue, holding, reasoning), 2000) from public.case_briefs where user_id = m.user_id limit 40)) x;
+      if m.retry_after > now() then continue; end if;
+      if (select count(*) from private.mission_log where user_id = m.user_id and sent_at > now() - interval '24 hours') >= 30 then
+        update public.missions set error = 'Today''s mission allowance is used up. It carries on tomorrow.' where id = m.id;
+        continue;
+      end if;
+      -- Notes and cases get their own space, so long notes cannot push the cases out. Blank lines are closed up to keep each piece whole.
+      select left(coalesce((select string_agg(piece, E'\n\n') from
+          (select 'Note: ' || title || E'\n' || regexp_replace(left(coalesce(body, ''), 2500), '\n\s*\n', E'\n', 'g') as piece from public.notes
+            where user_id = m.user_id and not exists (select 1 from unnest(tags) g where lower(g) = 'private') order by created_at desc limit 40) x), ''), 40000)
+        || E'\n\n' || left(coalesce((select string_agg(piece, E'\n\n') from
+          (select 'Case: ' || name || E'\n' || regexp_replace(left(concat_ws(E'\n', topic, issue, holding, reasoning), 1500), '\n\s*\n', E'\n', 'g') as piece
+            from public.case_briefs where user_id = m.user_id limit 60) y), ''), 20000) into material;
       select net.http_post(
         url := regexp_replace(c.url, '/api/.*$', '/api/mission-run'),
         headers := jsonb_build_object('Content-Type', 'application/json', 'x-alert-secret', c.secret),
         body := jsonb_build_object('stage', names[m.stage + 1], 'goal', m.goal, 'material', material, 'pack', m.results->>'pack'),
-        timeout_milliseconds := 120000) into req;
+        timeout_milliseconds := 75000) into req;
       insert into private.mission_calls (mission_id, user_id, request_id) values (m.id, m.user_id, req);
       insert into private.mission_log (user_id) values (m.user_id);
       update public.missions set status = 'Working' where id = m.id;
@@ -79,8 +86,14 @@ begin
         status = case when stage = 3 then 'Ready' else 'Working' end where id = m.id;
       done := m.stage = 3;
     else
-      update public.missions set attempts = attempts + 1, error = why, status = case when attempts >= 2 then 'Failed' else 'Working' end where id = m.id;
-      done := m.attempts >= 2;
+      -- A used-up AI allowance is not the mission's fault: wait longer and do not count it.
+      if why = 'The free AI limit was reached.' then
+        update public.missions set error = why || ' Trying again in 30 minutes.', retry_after = now() + interval '30 minutes' where id = m.id;
+        done := false;
+      else
+        update public.missions set attempts = attempts + 1, error = why, retry_after = now() + interval '2 minutes', status = case when attempts >= 2 then 'Failed' else 'Working' end where id = m.id;
+        done := m.attempts >= 2;
+      end if;
     end if;
     if done then
       for s in select * from public.push_subscriptions where user_id = m.user_id loop
