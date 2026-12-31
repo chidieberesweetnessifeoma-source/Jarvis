@@ -8,7 +8,7 @@ test('commands', () => {
   expect(parseCommand('JARVIS, add task Read Torts.')).toEqual({ type: 'add', title: 'Read Torts' });
   expect(parseCommand('open calendar')).toEqual({ type: 'open', id: 'calendar' });
   expect(parseCommand('how much did I spend?')).toEqual({ type: 'unknown' });
-  expect(SECTIONS).toHaveLength(28);
+  expect(SECTIONS).toHaveLength(33);
 });
 test('task grouping', () => {
   const g = groupTasks([task({ due_at: '2026-12-26T00:00:00Z' }), task({ due_at: '2026-12-29T00:00:00Z' }), task({ completed_at: 'x' })], now);

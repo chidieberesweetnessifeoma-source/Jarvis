@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import type { Session } from '@supabase/supabase-js';
-import { Activity, BookOpen, Bot, Brain, Calendar, CheckSquare, FileText, Folder, GraduationCap, LayoutDashboard, Library, ClipboardList, PenLine, Briefcase, Gauge, Rocket, ShieldAlert, Gavel, Search, AudioLines, Menu, MessageSquare, Mic, Music, Settings as Cog, Shield, Target, Wallet, Zap, Building2 } from 'lucide-react';
+import { Activity, BookOpen, Bot, Brain, Calendar, CheckSquare, FileText, Folder, GraduationCap, LayoutDashboard, Library, ClipboardList, PenLine, Briefcase, Gauge, Rocket, ShieldAlert, Gavel, Search, AudioLines, Menu, MessageSquare, Mic, Music, Settings as Cog, Shield, Target, Wallet, Zap, Building2, Presentation, Eye, Orbit, FileSearch } from 'lucide-react';
 import { db, setUser, supabase, sync, type Row } from './lib/data';
 import { clearFailed, failed, forget, pending } from './lib/offline';
 import SyncBar from './components/SyncBar';
@@ -28,6 +28,11 @@ import Research from './pages/Research';
 import Lectures from './pages/Lectures';
 import SecondBrain from './pages/Brain';
 import Writing from './pages/Writing';
+import Missions from './pages/Missions';
+import Classroom from './pages/Classroom';
+import Sight from './pages/Sight';
+import Universe from './pages/Universe';
+import PastQuestions from './pages/PastQuestions';
 import Opportunities from './pages/Opportunities';
 import Finance from './pages/Finance';
 import Goals from './pages/Goals';
@@ -37,7 +42,7 @@ import { readCallback } from './lib/shortcuts';
 import { CALLBACK, finishConnect } from './lib/spotify';
 import { Security, Settings } from './pages/Settings';
 
-const ICONS = { command: LayoutDashboard, chat: MessageSquare, voice: Mic, daily: Activity, academic: GraduationCap, revision: BookOpen, exam: ClipboardList, mastery: Gauge, autopilot: Rocket, guardian: ShieldAlert, firm: Building2, courtroom: Gavel, research: Search, lectures: AudioLines, brain: Library, writing: PenLine, opportunities: Briefcase, calendar: Calendar,
+const ICONS = { classroom: Presentation, sight: Eye, universe: Orbit, missions: Target, pastq: FileSearch, command: LayoutDashboard, chat: MessageSquare, voice: Mic, daily: Activity, academic: GraduationCap, revision: BookOpen, exam: ClipboardList, mastery: Gauge, autopilot: Rocket, guardian: ShieldAlert, firm: Building2, courtroom: Gavel, research: Search, lectures: AudioLines, brain: Library, writing: PenLine, opportunities: Briefcase, calendar: Calendar,
   tasks: CheckSquare, notes: FileText, finance: Wallet, goals: Target, automation: Zap, files: Folder, media: Music, memory: Brain, settings: Cog, security: Shield };
 export type Theme = 'cyber' | 'quantum' | 'arctic' | 'minimal';
 export type Health = 'checking' | 'offline' | { aiKey: boolean; searchKey?: boolean };
@@ -84,7 +89,7 @@ function Shell({ session }: { session: Session | null }) {
   const [spotifyNotice, setSpotifyNotice] = useState('');
 
   const reload = useCallback(async () => {
-    const tables = ['tasks', 'calendar_events', 'assignments', 'study_sessions', 'personal_goals', 'reminders', 'notes', 'folders', 'courses', 'timetable_events', 'examinations', 'grades', 'uploaded_files', 'transactions', 'budgets', 'savings_goals', 'habits', 'habit_logs', 'automations', 'automation_logs', 'flashcards', 'case_briefs', 'study_blocks', 'mock_exams', 'writings', 'opportunities', 'mastery_log', 'lectures', 'firm_matters'];
+    const tables = ['tasks', 'calendar_events', 'assignments', 'study_sessions', 'personal_goals', 'reminders', 'notes', 'folders', 'courses', 'timetable_events', 'examinations', 'grades', 'uploaded_files', 'transactions', 'budgets', 'savings_goals', 'habits', 'habit_logs', 'automations', 'automation_logs', 'flashcards', 'case_briefs', 'study_blocks', 'mock_exams', 'writings', 'opportunities', 'mastery_log', 'lectures', 'firm_matters', 'missions', 'past_reports'];
     try {
       const rows = await Promise.all(tables.map((t) => db.list(t)));
       setData(Object.fromEntries(tables.map((t, i) => [t, rows[i]])));
@@ -182,6 +187,11 @@ function Shell({ session }: { session: Session | null }) {
           : page === 'courtroom' ? <Courtroom health={health} act={act} changed={reload} />
           : page === 'research' ? <Research health={health} act={act} />
           : page === 'lectures' ? <Lectures data={data} act={act} />
+          : page === 'missions' ? <Missions data={data} act={act} changed={reload} />
+          : page === 'classroom' ? <Classroom health={health} changed={reload} />
+          : page === 'sight' ? <Sight health={health} changed={reload} />
+          : page === 'universe' ? <Universe data={data} />
+          : page === 'pastq' ? <PastQuestions data={data} act={act} />
           : page === 'exam' ? <ExamHall data={data} act={act} />
           : page === 'brain' ? <SecondBrain act={act} />
           : page === 'writing' ? <Writing data={data} act={act} />

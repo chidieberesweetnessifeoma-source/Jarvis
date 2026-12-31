@@ -7,8 +7,10 @@ type Events = {
   authorise: () => Promise<Record<string, string>>;
   client: (c: { music?: boolean; paused?: boolean; study?: { minutes: number; goal?: string }; answer?: string }) => void;
   yielded: () => void;
+  board?: (args: unknown) => void;
+  frame?: () => string | null; // a JPEG from the camera, base64
 };
-export type Practice = { mode: 'moot' | 'viva' | 'trial' | 'client'; side: string; topic: string };
+export type Practice = { mode: 'moot' | 'viva' | 'trial' | 'client' | 'class' | 'sight'; side: string; topic: string };
 const URL_BASE = 'wss://generativelanguage.googleapis.com/ws/google.ai.generativelanguage.v1beta.GenerativeService.BidiGenerateContentConstrained';
 
 /** One live conversation: microphone up, speech down, over a WebSocket to Gemini. */
@@ -20,6 +22,7 @@ export class VoiceSession {
   private yielding = false; private closing?: ReturnType<typeof setTimeout>; private fallback?: ReturnType<typeof setTimeout>;
   lines: Line[] = [];
   private calls: Promise<void>[] = [];
+  private frames?: ReturnType<typeof setInterval>;
   /** Resolves once every action asked for in this session has finished. */
   settled() { return Promise.allSettled(this.calls); }
 
@@ -74,6 +77,8 @@ export class VoiceSession {
   private receive(m: any) {
     if (m.setupComplete) {
       this.ready = true; this.startMic(); this.on.state('listening');
+      // The camera is sent at one picture a second, the most the model takes.
+      if (this.on.frame) this.frames = setInterval(() => { const data = this.on.frame?.(); if (data) this.send({ realtimeInput: { video: { data, mimeType: 'image/jpeg' } } }); }, 1000);
       if (this.practice) this.send({ realtimeInput: { text: 'Please begin.' } }); // the judge or examiner speaks first
       return;
     }
@@ -97,6 +102,11 @@ export class VoiceSession {
   }
 
   private async runTool(call: { id: string; name: string; args?: object }) {
+    if (call.name === 'draw_board') { // drawn here; nothing is saved or sent to the server
+      this.on.board?.(call.args);
+      this.send({ toolResponse: { functionResponses: [{ id: call.id, name: call.name, response: { shown: true } }] } });
+      return;
+    }
     this.on.state('thinking');
     let response: unknown = { error: 'The action could not be completed.' };
     try {
@@ -156,6 +166,6 @@ export class VoiceSession {
   private release() { this.mic?.getTracks().forEach((t) => t.stop()); if (this.ctx && this.ctx.state !== 'closed') this.ctx.close(); }
   stop() {
     if (this.ended) return;
-    this.ended = true; clearTimeout(this.closing); clearTimeout(this.fallback); this.flush(); this.ws?.close(); this.release(); this.on.state('idle');
+    this.ended = true; clearInterval(this.frames); clearTimeout(this.closing); clearTimeout(this.fallback); this.flush(); this.ws?.close(); this.release(); this.on.state('idle');
   }
 }

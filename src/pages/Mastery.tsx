@@ -9,6 +9,8 @@ type Turn = { role: 'user' | 'tutor'; text: string; score?: number | null };
 export default function Mastery({ data, act }: { data: Record<string, Row[]>; act: Act }) {
   const list = mastery({ cards: data.flashcards, exams: data.mock_exams, logs: data.mastery_log });
   const [topic, setTopic] = useState('');
+  // A topic picked on the Law Universe map arrives ready to start.
+  const [picked] = useState(() => { try { const t = sessionStorage.getItem('jarvis:study-topic') ?? ''; sessionStorage.removeItem('jarvis:study-topic'); return t; } catch { return ''; } });
   const [turns, setTurns] = useState<Turn[]>([]);
   const [text, setText] = useState('');
   const [busy, setBusy] = useState(false);
@@ -45,7 +47,7 @@ export default function Mastery({ data, act }: { data: Record<string, Row[]>; ac
       <section className="card voice"><p className="timer">{ready === null ? '–' : `${ready}%`}</p><p>Estimated readiness across {list.length} topic{list.length === 1 ? '' : 's'}</p>
         <p className="muted">Worked out from your flashcards, mock exams and lessons. Untested topics count as zero. It is a study guide, not a grade prediction.</p></section>
       <form className="card row" onSubmit={(e) => { e.preventDefault(); const v = String(new FormData(e.currentTarget).get('topic')).trim(); if (v) start(v); }}>
-        <input name="topic" required maxLength={120} placeholder="Learn any topic, e.g. Consideration" aria-label="Topic" /><button className="primary">Start lesson</button></form>
+        <input name="topic" defaultValue={picked} required maxLength={120} placeholder="Learn any topic, e.g. Consideration" aria-label="Topic" /><button className="primary">Start lesson</button></form>
       <section className="card"><h2>Your topics, weakest first</h2>{!list.length && <p className="muted">Take a lesson, review flashcards or sit a mock exam to fill this map.</p>}
         <ul className="tasks">{list.map((t) => <li key={t.topic}>
           <span>{t.topic}<small>{t.level}{t.percent !== null && ` · ${t.percent}%`}</small></span>

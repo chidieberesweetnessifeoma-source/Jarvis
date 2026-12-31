@@ -15,6 +15,7 @@ const DEFAULTS: Record<string, object> = {
   tasks: { category: 'Personal', priority: 2 }, assignments: { priority: 2 }, notes: { body: '', tags: [], pinned: false }, reminders: { done: false },
   personal_goals: { progress: 0, horizon: 'short' }, savings_goals: { saved: 0 }, habits: { frequency: 'daily' },
   flashcards: { box: 1, reviews: 0, lapses: 0 }, study_blocks: { done: false }, case_briefs: { facts: '', issue: '', holding: '', reasoning: '', notes: '' },
+  missions: { status: 'Queued', stage: 0, attempts: 0, results: {} },
   firm_matters: { chat: [], steps: [], stage: 0, status: 'Open' }, mastery_log: { source: 'tutor' }, lectures: { transcript: '', notes: '' }, mock_exams: { answers: [], results: null, started_at: null, submitted_at: null }, writings: { kind: 'assignment', brief: '', body: '' }, opportunities: { kind: 'Scholarship', status: 'Saved', notes: '' },
 };
 

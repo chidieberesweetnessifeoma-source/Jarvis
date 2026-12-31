@@ -169,6 +169,24 @@ const actions = {
     return { text: out };
   },
 
+  async 'past-papers'({ fileIds, text }, sb) {
+    const ids = [...new Set(Array.isArray(fileIds) ? fileIds.map(String) : [])].slice(0, 6), pasted = string(text, 60000);
+    if (!ids.length && pasted.length < 80) throw new Bad('Choose at least one past paper, or paste the questions.');
+    const material = [];
+    for (const [i, id] of ids.entries()) material.push({ text: `PAPER ${i + 1}:` }, await filePart(sb, id));
+    if (pasted) material.push({ text: `PASTED QUESTIONS (PAPER ${ids.length + 1}):\n${pasted}` });
+    const total = ids.length + (pasted ? 1 : 0);
+    const system = `Study these past examination papers for a Nigerian university law student. Reply with only a JSON object {"pattern": string (question types, choices and how marks are split, only as the papers show), "topics": [{"topic": 2 to 5 words, "papers": [paper numbers where it was asked], "example": string (one question from a paper, shortened)}] (at most 15), "mock": [{"question", "topic", "marks" (integer 10 to 30)}] (4 new questions in the same style, weighted to topics asked most)}. Never claim to know what will be asked. ${RULES}`;
+    const data = parse(reply(await gemini(system, [{ role: 'user', parts: [...material, { text: 'Analyse the papers.' }] }], null, json, 90_000)));
+    const found = (Array.isArray(data?.topics) ? data.topics : []).map((t) => ({ topic: string(t?.topic, 80), example: string(t?.example, 600),
+      papers: [...new Set((Array.isArray(t?.papers) ? t.papers : []).map(Number))].filter((n) => Number.isInteger(n) && n >= 1 && n <= total).sort((a, b) => a - b) }))
+      .filter((t) => t.topic && t.papers.length).sort((a, b) => b.papers.length - a.papers.length).slice(0, 15);
+    const mock = (Array.isArray(data?.mock) ? data.mock : []).map((q) => ({ question: string(q?.question, 3000), topic: string(q?.topic, 80) || 'General', marks: Math.min(30, Math.max(10, Math.round(Number(q?.marks)) || 20)) })).filter((q) => q.question).slice(0, 6);
+    if (!found.length) throw new Bad('No topics could be read from those papers. Try clearer copies.', 502);
+    const mine = await library(sb).catch(() => []);
+    return { total, pattern: string(data.pattern, 2000), topics: found.map((t) => ({ ...t, notes: [...new Set(rank(t.topic, mine, 4).map((r) => r.source))].slice(0, 2) })), mock };
+  },
+
   async opportunities({ kind, field }) {
     const what = ['Scholarship', 'Internship', 'Moot or competition'].includes(kind) ? kind : 'Scholarship';
     const year = new Date().getUTCFullYear();

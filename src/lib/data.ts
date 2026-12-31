@@ -8,9 +8,9 @@ export const supabase: SupabaseClient | null = url && key ? createClient(url, ke
 export type Row = { id: string; created_at: string; [k: string]: any };
 export const TABLES = ['profiles','preferences','conversations','messages','tasks','courses','assignments','examinations',
   'timetable_events','study_sessions','grades','notes','folders','calendar_events','reminders','transactions','budgets',
-  'savings_goals','personal_goals','habits','habit_logs','uploaded_files','saved_memories','automations','automation_logs','flashcards','case_briefs','study_blocks','mock_exams','writings','opportunities','mastery_log','lectures','firm_matters'];
+  'savings_goals','personal_goals','habits','habit_logs','uploaded_files','saved_memories','automations','automation_logs','flashcards','case_briefs','study_blocks','mock_exams','writings','opportunities','mastery_log','lectures','firm_matters','missions','past_reports'];
 // Added after launch: the app must keep working before their setup file has been run.
-const LATER = ['flashcards', 'case_briefs', 'study_blocks', 'mock_exams', 'writings', 'opportunities', 'mastery_log', 'lectures', 'firm_matters'];
+const LATER = ['flashcards', 'case_briefs', 'study_blocks', 'mock_exams', 'writings', 'opportunities', 'mastery_log', 'lectures', 'firm_matters', 'missions', 'past_reports'];
 export const missing = new Set<string>();
 
 const k = (t: string) => `jarvis:${t}`;

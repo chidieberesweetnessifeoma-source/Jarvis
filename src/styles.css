@@ -62,3 +62,4 @@ textarea { font:inherit; font-size:16px; color:var(--text); background:var(--bg)
 .stats > * { min-width:0; } .stats b { overflow-wrap:anywhere; } @media (max-width:600px) { .stats b { font-size:1.2rem; } }
 .tasks li { flex-wrap:wrap; } .tasks .full { flex-basis:100%; } h3 { margin:14px 0 6px; }
 details summary { cursor:pointer; margin-top:10px; } details textarea, details input { width:100%; font-family:monospace; }
+.board-box { display:flex; align-items:center; justify-content:center; height:100%; padding:2px 6px; font-size:13px; line-height:1.2; text-align:center; overflow:hidden; color:var(--text, inherit); }
