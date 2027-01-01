@@ -41,6 +41,7 @@ test('a Siri key can add for its owner and nothing more; vivas stay off until as
   expect((await call('wrong', 'brief')).error).toBe('key');
   expect((await call(key, 'add_task', { title: 'Read offer' })).ok).toBe(true);
   expect((await call(key, 'add_reminder', { title: 'x', at: 'soon-ish' })).error).toBe('time');
+  expect((await call(key, 'add_event', { title: 'Class', at: '2027-01-02T09:00:00' })).when).toContain('09:00');
   expect((await call(key, 'delete_task', { title: 'x' })).error).toBe('request');
   expect((await call(key, 'brief')).timezone).toBe('Africa/Lagos');
   await expect(db.query('select * from tasks')).rejects.toThrow(/permission denied/);

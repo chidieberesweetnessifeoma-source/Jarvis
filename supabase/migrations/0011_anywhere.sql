@@ -46,7 +46,8 @@ begin
   end if;
 
   if p_action not in ('add_task', 'add_reminder', 'add_note', 'add_event') or title = '' then return jsonb_build_object('error', 'request'); end if;
-  begin at := nullif(p_args->>'at', '')::timestamptz; exception when others then return jsonb_build_object('error', 'time'); end;
+  -- A time given without a zone means the owner's own time, not the database's.
+  begin at := case when p_args->>'at' ~ '(Z|[+-][0-9]{2}(:?[0-9]{2})?)$' then (p_args->>'at')::timestamptz else nullif(p_args->>'at', '')::timestamp at time zone tz end; exception when others then return jsonb_build_object('error', 'time'); end;
   if at is null and p_action in ('add_reminder', 'add_event') then return jsonb_build_object('error', 'time'); end if;
   if p_action = 'add_task' then insert into public.tasks (user_id, title, due_at) values (k.user_id, title, at);
   elsif p_action = 'add_reminder' then insert into public.reminders (user_id, title, remind_at) values (k.user_id, title, at);

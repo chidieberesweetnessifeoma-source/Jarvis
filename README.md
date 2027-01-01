@@ -78,3 +78,7 @@ Run `supabase/migrations/0009_firm.sql` in Supabase > SQL Editor.
 ## Law Firm, Mission Mode, Past Questions (setup)
 
 Run `supabase/migrations/0009_firm.sql`, then `supabase/migrations/0010_missions.sql`, each once in Supabase > SQL Editor. Mission Mode also needs closed-app alerts set up.
+
+## Siri, Surprise Viva, Contract War Room, Mistake Autopsy (setup)
+
+Run `supabase/migrations/0011_anywhere.sql` once in Supabase > SQL Editor, then follow Call with Siri inside the app.

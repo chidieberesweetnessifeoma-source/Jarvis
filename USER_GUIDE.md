@@ -123,3 +123,21 @@ A map of the topics, cases and statutes in what you have saved. Tap a point to s
 
 ## Past Questions
 Choose up to 6 past papers, or paste questions. It shows what has come up before, not what will come up.
+
+## Call with Siri
+Create a key, build the shortcut named Jarvis by following the page, then say "Hey Siri, Jarvis". It reads today's items and adds tasks, reminders, notes and events. Switch the key off if it is ever seen by someone else.
+
+## Command Mode
+A full-screen dashboard. Tap Wake JARVIS, then speak. Saying "open Exam Hall" moves there.
+
+## Road to First Class
+Points and boss battles built from your own records. Not a grade prediction.
+
+## Contract War Room
+Review an agreement for learning. It is not legal advice and goes to Gemini's free tier.
+
+## Mistake Autopsy
+After three marked answers, it finds habits that lose marks and gives you drills.
+
+## Surprise Viva
+Set how many a day under Settings, Alerts. One question, sixty seconds.
