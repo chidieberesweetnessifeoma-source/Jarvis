@@ -1,8 +1,8 @@
 import type { Row } from './data';
 
 export const SECTIONS = [
-  ['command','Command Centre'],['chat','JARVIS Chat'],['voice','Live Voice Assistant'],['daily','Daily Assistant'],
-  ['academic','Academic Intelligence'],['revision','Revision Centre'],['classroom','Live Classroom'],['sight','JARVIS Sight'],['universe','Law Universe'],['missions','Mission Mode'],['exam','Exam Hall'],['pastq','Past Questions'],['mastery','Mastery Engine'],['autopilot','Autopilot'],['guardian','Guardian'],['firm','Law Firm'],['courtroom','Virtual Courtroom'],['research','Research Desk'],['lectures','Lecture Intelligence'],['brain','Second Brain'],['writing','Writing Studio'],['opportunities','Opportunities'],['calendar','Calendar'],['tasks','Task Manager'],['notes','Notes and Knowledge'],
+  ['command','Command Centre'],['hud','Command Mode'],['siri','Call with Siri'],['chat','JARVIS Chat'],['voice','Live Voice Assistant'],['daily','Daily Assistant'],
+  ['academic','Academic Intelligence'],['revision','Revision Centre'],['classroom','Live Classroom'],['sight','JARVIS Sight'],['universe','Law Universe'],['missions','Mission Mode'],['exam','Exam Hall'],['pastq','Past Questions'],['viva','Surprise Viva'],['autopsy','Mistake Autopsy'],['road','Road to First Class'],['contracts','Contract War Room'],['mastery','Mastery Engine'],['autopilot','Autopilot'],['guardian','Guardian'],['firm','Law Firm'],['courtroom','Virtual Courtroom'],['research','Research Desk'],['lectures','Lecture Intelligence'],['brain','Second Brain'],['writing','Writing Studio'],['opportunities','Opportunities'],['calendar','Calendar'],['tasks','Task Manager'],['notes','Notes and Knowledge'],
   ['finance','Personal Finance'],['goals','Goals and Habits'],['automation','Automation Centre'],['files','File Manager'],
   ['media','Media Centre'],['memory','Memory Centre'],['settings','Settings'],['security','Security and Privacy'],
 ] as const;

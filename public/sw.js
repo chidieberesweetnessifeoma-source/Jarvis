@@ -1,5 +1,5 @@
 // Keeps a copy of the app itself so it opens without internet. API and database calls are never cached here.
-const CACHE = 'jarvis-v3';
+const CACHE = 'jarvis-v4';
 async function precache() {
   const cache = await caches.open(CACHE);
   const page = await fetch('/', { cache: 'no-cache' });
@@ -24,9 +24,14 @@ self.addEventListener('fetch', (e) => {
 self.addEventListener('push', (e) => {
   let data = {};
   try { data = e.data.json(); } catch { /* show a plain alert */ }
-  e.waitUntil(self.registration.showNotification(data.title || 'JARVIS', { body: data.body || '', icon: '/icon-192.png' }));
+  e.waitUntil(self.registration.showNotification(data.title || 'JARVIS', { body: data.body || '', icon: '/icon-192.png', data: { url: data.url || '/' } }));
 });
 self.addEventListener('notificationclick', (e) => {
   e.notification.close();
-  e.waitUntil(self.clients.matchAll({ type: 'window' }).then((open) => (open[0] ? open[0].focus() : self.clients.openWindow('/'))));
+  const url = e.notification.data?.url || '/';
+  e.waitUntil(self.clients.matchAll({ type: 'window' }).then(async (open) => {
+    if (!open[0]) return self.clients.openWindow(url);
+    await open[0].focus();
+    if (url !== '/') open[0].postMessage({ open: url });
+  }));
 });

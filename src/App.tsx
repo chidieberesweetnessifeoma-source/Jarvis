@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import type { Session } from '@supabase/supabase-js';
-import { Activity, BookOpen, Bot, Brain, Calendar, CheckSquare, FileText, Folder, GraduationCap, LayoutDashboard, Library, ClipboardList, PenLine, Briefcase, Gauge, Rocket, ShieldAlert, Gavel, Search, AudioLines, Menu, MessageSquare, Mic, Music, Settings as Cog, Shield, Target, Wallet, Zap, Building2, Presentation, Eye, Orbit, FileSearch } from 'lucide-react';
+import { Activity, BookOpen, Bot, Brain, Calendar, CheckSquare, FileText, Folder, GraduationCap, LayoutDashboard, Library, ClipboardList, PenLine, Briefcase, Gauge, Rocket, ShieldAlert, Gavel, Search, AudioLines, Menu, MessageSquare, Mic, Music, Settings as Cog, Shield, Target, Wallet, Zap, Building2, Presentation, Eye, Orbit, FileSearch, Hexagon, AudioWaveform, Timer, Microscope, Trophy, Scale } from 'lucide-react';
 import { db, setUser, supabase, sync, type Row } from './lib/data';
 import { clearFailed, failed, forget, pending } from './lib/offline';
 import SyncBar from './components/SyncBar';
@@ -28,6 +28,12 @@ import Research from './pages/Research';
 import Lectures from './pages/Lectures';
 import SecondBrain from './pages/Brain';
 import Writing from './pages/Writing';
+import Command from './pages/Command';
+import Siri from './pages/Siri';
+import Road from './pages/Road';
+import Contracts from './pages/Contracts';
+import Autopsy from './pages/Autopsy';
+import Viva from './pages/Viva';
 import Missions from './pages/Missions';
 import Classroom from './pages/Classroom';
 import Sight from './pages/Sight';
@@ -42,7 +48,7 @@ import { readCallback } from './lib/shortcuts';
 import { CALLBACK, finishConnect } from './lib/spotify';
 import { Security, Settings } from './pages/Settings';
 
-const ICONS = { classroom: Presentation, sight: Eye, universe: Orbit, missions: Target, pastq: FileSearch, command: LayoutDashboard, chat: MessageSquare, voice: Mic, daily: Activity, academic: GraduationCap, revision: BookOpen, exam: ClipboardList, mastery: Gauge, autopilot: Rocket, guardian: ShieldAlert, firm: Building2, courtroom: Gavel, research: Search, lectures: AudioLines, brain: Library, writing: PenLine, opportunities: Briefcase, calendar: Calendar,
+const ICONS = { hud: Hexagon, siri: AudioWaveform, viva: Timer, autopsy: Microscope, road: Trophy, contracts: Scale, classroom: Presentation, sight: Eye, universe: Orbit, missions: Target, pastq: FileSearch, command: LayoutDashboard, chat: MessageSquare, voice: Mic, daily: Activity, academic: GraduationCap, revision: BookOpen, exam: ClipboardList, mastery: Gauge, autopilot: Rocket, guardian: ShieldAlert, firm: Building2, courtroom: Gavel, research: Search, lectures: AudioLines, brain: Library, writing: PenLine, opportunities: Briefcase, calendar: Calendar,
   tasks: CheckSquare, notes: FileText, finance: Wallet, goals: Target, automation: Zap, files: Folder, media: Music, memory: Brain, settings: Cog, security: Shield };
 export type Theme = 'cyber' | 'quantum' | 'arctic' | 'minimal';
 export type Health = 'checking' | 'offline' | { aiKey: boolean; searchKey?: boolean };
@@ -89,7 +95,7 @@ function Shell({ session }: { session: Session | null }) {
   const [spotifyNotice, setSpotifyNotice] = useState('');
 
   const reload = useCallback(async () => {
-    const tables = ['tasks', 'calendar_events', 'assignments', 'study_sessions', 'personal_goals', 'reminders', 'notes', 'folders', 'courses', 'timetable_events', 'examinations', 'grades', 'uploaded_files', 'transactions', 'budgets', 'savings_goals', 'habits', 'habit_logs', 'automations', 'automation_logs', 'flashcards', 'case_briefs', 'study_blocks', 'mock_exams', 'writings', 'opportunities', 'mastery_log', 'lectures', 'firm_matters', 'missions', 'past_reports'];
+    const tables = ['tasks', 'calendar_events', 'assignments', 'study_sessions', 'personal_goals', 'reminders', 'notes', 'folders', 'courses', 'timetable_events', 'examinations', 'grades', 'uploaded_files', 'transactions', 'budgets', 'savings_goals', 'habits', 'habit_logs', 'automations', 'automation_logs', 'flashcards', 'case_briefs', 'study_blocks', 'mock_exams', 'writings', 'opportunities', 'mastery_log', 'lectures', 'firm_matters', 'missions', 'past_reports', 'saved_reports'];
     try {
       const rows = await Promise.all(tables.map((t) => db.list(t)));
       setData(Object.fromEntries(tables.map((t, i) => [t, rows[i]])));
@@ -115,6 +121,12 @@ function Shell({ session }: { session: Session | null }) {
     addEventListener('online', retry); addEventListener('offline', changed); addEventListener('jarvis:queue', changed); document.addEventListener('visibilitychange', visible);
     return () => { clearInterval(timer); removeEventListener('online', retry); removeEventListener('offline', changed); removeEventListener('jarvis:queue', changed); document.removeEventListener('visibilitychange', visible); };
   }, [reload, session]);
+  // A tapped alert can ask for a page while the app is already open.
+  useEffect(() => {
+    const open = (e: MessageEvent) => { if (/^\/#\/[a-z]+$/.test(e.data?.open)) location.hash = e.data.open.slice(2); };
+    navigator.serviceWorker?.addEventListener('message', open);
+    return () => navigator.serviceWorker?.removeEventListener('message', open);
+  }, []);
   // Spotify sends the user back here after sign-in.
   useEffect(() => {
     if (location.pathname !== CALLBACK) return;
@@ -187,6 +199,12 @@ function Shell({ session }: { session: Session | null }) {
           : page === 'courtroom' ? <Courtroom health={health} act={act} changed={reload} />
           : page === 'research' ? <Research health={health} act={act} />
           : page === 'lectures' ? <Lectures data={data} act={act} />
+          : page === 'hud' ? <Command data={data} health={health} changed={reload} />
+          : page === 'siri' ? <Siri />
+          : page === 'road' ? <Road data={data} />
+          : page === 'contracts' ? <Contracts data={data} act={act} />
+          : page === 'autopsy' ? <Autopsy data={data} act={act} />
+          : page === 'viva' ? <Viva data={data} act={act} />
           : page === 'missions' ? <Missions data={data} act={act} changed={reload} />
           : page === 'classroom' ? <Classroom health={health} changed={reload} />
           : page === 'sight' ? <Sight health={health} changed={reload} />

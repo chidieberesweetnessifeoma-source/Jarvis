@@ -9,8 +9,9 @@ type Events = {
   yielded: () => void;
   board?: (args: unknown) => void;
   frame?: () => string | null; // a JPEG from the camera, base64
+  open?: (page: string) => void;
 };
-export type Practice = { mode: 'moot' | 'viva' | 'trial' | 'client' | 'class' | 'sight'; side: string; topic: string };
+export type Practice = { mode: 'moot' | 'viva' | 'trial' | 'client' | 'class' | 'sight' | 'hud'; side: string; topic: string };
 const URL_BASE = 'wss://generativelanguage.googleapis.com/ws/google.ai.generativelanguage.v1beta.GenerativeService.BidiGenerateContentConstrained';
 
 /** One live conversation: microphone up, speech down, over a WebSocket to Gemini. */
@@ -79,7 +80,7 @@ export class VoiceSession {
       this.ready = true; this.startMic(); this.on.state('listening');
       // The camera is sent at one picture a second, the most the model takes.
       if (this.on.frame) this.frames = setInterval(() => { const data = this.on.frame?.(); if (data) this.send({ realtimeInput: { video: { data, mimeType: 'image/jpeg' } } }); }, 1000);
-      if (this.practice) this.send({ realtimeInput: { text: 'Please begin.' } }); // the judge or examiner speaks first
+      if (this.practice && this.practice.mode !== 'hud') this.send({ realtimeInput: { text: 'Please begin.' } }); // the judge or examiner speaks first
       return;
     }
     const c = m.serverContent;
@@ -105,6 +106,11 @@ export class VoiceSession {
     if (call.name === 'draw_board') { // drawn here; nothing is saved or sent to the server
       this.on.board?.(call.args);
       this.send({ toolResponse: { functionResponses: [{ id: call.id, name: call.name, response: { shown: true } }] } });
+      return;
+    }
+    if (call.name === 'open_page') {
+      this.send({ toolResponse: { functionResponses: [{ id: call.id, name: call.name, response: { opened: true } }] } });
+      this.on.open?.(String((call.args as { page?: string })?.page ?? ''));
       return;
     }
     this.on.state('thinking');

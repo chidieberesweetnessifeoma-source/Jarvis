@@ -10,8 +10,8 @@ export const isPushService = (url) => {
 export const vapid = () => (process.env.VAPID_PUBLIC_KEY && process.env.VAPID_PRIVATE_KEY
   ? { subject: 'https://jarvis-psi-blush.vercel.app', publicKey: process.env.VAPID_PUBLIC_KEY.trim(), privateKey: process.env.VAPID_PRIVATE_KEY.trim() } : null);
 
-const send = (sub, title, body) => webpush.sendNotification({ endpoint: sub.endpoint, keys: { p256dh: sub.p256dh, auth: sub.auth } },
-  JSON.stringify({ title: String(title).slice(0, 150), body: String(body ?? '').slice(0, 400) }), { vapidDetails: vapid(), TTL: 3600, urgency: 'high', timeout: 8000 });
+const send = (sub, title, body, url) => webpush.sendNotification({ endpoint: sub.endpoint, keys: { p256dh: sub.p256dh, auth: sub.auth } },
+  JSON.stringify({ title: String(title).slice(0, 150), body: String(body ?? '').slice(0, 400), url: /^\/#\/[a-z]+$/.test(url) ? url : '/' }), { vapidDetails: vapid(), TTL: 3600, urgency: 'high', timeout: 8000 });
 
 /** Called by the database schedule. */
 export async function alertSend(req, res) {
@@ -19,7 +19,7 @@ export async function alertSend(req, res) {
   if (!expected.length || !vapid()) return res.status(503).json({ error: 'Alerts are not set up.' });
   if (expected.length !== given.length || !timingSafeEqual(expected, given)) return res.status(401).json({ error: 'Not allowed.' });
   if (!isPushService(req.body?.endpoint)) return res.status(400).json({ error: 'Unknown push service.' });
-  try { await send(req.body, req.body.title, req.body.body); res.json({ sent: true }); }
+  try { await send(req.body, req.body.title, req.body.body, req.body.url); res.json({ sent: true }); }
   catch (e) { console.error('Alert failed:', e.statusCode ?? e.message); res.status(502).json({ error: 'The push service refused the alert.' }); }
 }
 

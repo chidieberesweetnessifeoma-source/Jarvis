@@ -187,6 +187,34 @@ const actions = {
     return { total, pattern: string(data.pattern, 2000), topics: found.map((t) => ({ ...t, notes: [...new Set(rank(t.topic, mine, 4).map((r) => r.source))].slice(0, 2) })), mock };
   },
 
+  async contract({ fileId, text, side }, sb) {
+    const material = [];
+    if (fileId) material.push(await filePart(sb, String(fileId)));
+    if (string(text, 100000)) material.push({ text: string(text, 100000) });
+    if (!material.length) throw new Bad('Choose a file or paste the agreement.');
+    const system = `Explain a contract to a Nigerian law student who is looking at it for the ${string(side, 80) || 'weaker party'}. Reply with only a JSON object {"summary": string, "obligations": [{"who", "what", "when"}], "dates": [{"label", "date": "YYYY-MM-DD only when the document states an actual date, else empty"}], "risks": [{"clause", "why", "severity": "high" | "medium" | "low", "ask": string (question or wording to propose)}], "missing": [string]}. Use only what the document says. Do not invent law; say what must be checked. ${RULES}`;
+    const data = parse(reply(await gemini(system, [{ role: 'user', parts: [...material, { text: 'Review this agreement.' }] }], null, json, 90_000)));
+    const rows = (v, f) => (Array.isArray(v) ? v : []).slice(0, 25).map(f);
+    const out = { summary: string(data?.summary, 3000),
+      obligations: rows(data?.obligations, (o) => ({ who: string(o?.who, 100), what: string(o?.what, 800), when: string(o?.when, 200) })).filter((o) => o.what),
+      dates: rows(data?.dates, (d) => ({ label: string(d?.label, 200), date: /^\d{4}-\d{2}-\d{2}$/.test(d?.date) ? d.date : '' })).filter((d) => d.label),
+      risks: rows(data?.risks, (r) => ({ clause: string(r?.clause, 600), why: string(r?.why, 1000), severity: ['high', 'medium', 'low'].includes(r?.severity) ? r.severity : 'medium', ask: string(r?.ask, 800) })).filter((r) => r.why)
+        .sort((a, b) => ['high', 'medium', 'low'].indexOf(a.severity) - ['high', 'medium', 'low'].indexOf(b.severity)),
+      missing: rows(data?.missing, (m) => string(m, 400)).filter(Boolean) };
+    if (!out.summary) throw new Bad('The agreement could not be read. Try a clearer copy.', 502);
+    return out;
+  },
+
+  async autopsy({ evidence }) {
+    const items = (Array.isArray(evidence) ? evidence : []).slice(0, 60).map((e) => string(e, 1200)).filter(Boolean);
+    if (items.length < 3) throw new Bad('Get at least three answers marked first (mock exams, law firm work or vivas).');
+    const system = `These are examiner comments and scores on one law student's work. Find HOW they lose marks: habits that recur across different pieces, not topics they do not know. Reply with only a JSON object {"habits": [{"habit": short name, "evidence": string (quote or point to the comments that show it), "fix": string (a concrete technique), "drill": string (one short exam question that forces the student to practise the fix)}] (at most 4, worst first), "strength": string}. Only report a habit that at least two comments show. ${RULES}`;
+    const data = parse(reply(await gemini(system, [{ role: 'user', parts: [{ text: JSON.stringify(items) }] }], null, json, 60_000)));
+    const habits = (Array.isArray(data?.habits) ? data.habits : []).slice(0, 4).map((h) => ({ habit: string(h?.habit, 120), evidence: string(h?.evidence, 1000), fix: string(h?.fix, 1000), drill: string(h?.drill, 1500) })).filter((h) => h.habit && h.drill);
+    if (!data) throw new Bad('The study did not finish. Please try again.', 502);
+    return { habits, strength: string(data.strength, 1000), based: items.length };
+  },
+
   async opportunities({ kind, field }) {
     const what = ['Scholarship', 'Internship', 'Moot or competition'].includes(kind) ? kind : 'Scholarship';
     const year = new Date().getUTCFullYear();

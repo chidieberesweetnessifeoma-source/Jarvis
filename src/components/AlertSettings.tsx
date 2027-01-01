@@ -36,6 +36,11 @@ export default function AlertSettings() {
           <label>Evening check-in (weekly report on Sundays)<select value={String(settings.eveningHour ?? 19)} onChange={(e) => save({ eveningHour: Number(e.target.value) })}>
             <option value="-1">Off</option>{Array.from({ length: 24 }, (_, h) => <option key={h} value={h}>{String(h).padStart(2, '0')}:00</option>)}</select></label>
           <p className="muted">Needs the 0008 setup step.</p>
+          <label>Surprise vivas a day<select value={String(settings.vivaPerDay ?? 0)} onChange={(e) => save({ vivaPerDay: Number(e.target.value) })}>
+            <option value="0">Off</option>{[1, 2, 3, 4, 5].map((n) => <option key={n} value={n}>{n}</option>)}</select></label>
+          {Number(settings.vivaPerDay) > 0 && <div className="row">{(['vivaFrom', 'vivaTo'] as const).map((k) => <label key={k}>{k === 'vivaFrom' ? 'From' : 'Until'}<select value={String(settings[k] ?? (k === 'vivaFrom' ? 9 : 20))} onChange={(e) => save({ [k]: Number(e.target.value) })}>
+            {Array.from({ length: 24 }, (_, h) => <option key={h} value={h}>{String(h).padStart(2, '0')}:00</option>)}</select></label>)}</div>}
+          <p className="muted">Arrives at random times. Leave your lectures outside these hours. Needs the 0011 setup step.</p>
           {error && <p role="alert">{error}</p>}
           <div className="row">
             <button className="primary" onClick={() => run(async () => { await enable(key); setOn(true); return 'Alerts are on for this device.'; })}>{on ? 'Reconnect alerts' : 'Turn on alerts'}</button>

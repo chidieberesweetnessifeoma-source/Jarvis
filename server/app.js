@@ -5,6 +5,7 @@ import { tool, voiceToken } from './voice.js';
 import { fileStudy } from './study.js';
 import { generate } from './generate.js';
 import { major } from './major.js';
+import { shortcut } from './shortcut.js';
 import { missionRun } from './mission.js';
 import { alertSend, alertTest, vapid } from './push.js';
 
@@ -24,6 +25,7 @@ app.post('/api/file-study', rateLimit({ windowMs: 60_000, limit: 10 }), express.
 app.post('/api/generate', rateLimit({ windowMs: 60_000, limit: 10 }), express.json({ limit: '4mb' }), generate);
 app.post('/api/major', rateLimit({ windowMs: 60_000, limit: 40 }), express.json({ limit: '4mb' }), major);
 app.post('/api/mission-run', express.json({ limit: '300kb' }), missionRun);
+app.post('/api/shortcut', rateLimit({ windowMs: 60_000, limit: 10 }), express.json({ limit: '4kb' }), shortcut);
 app.post('/api/alert-send', express.json({ limit: '4kb' }), alertSend);
 app.post('/api/alert-test', rateLimit({ windowMs: 60_000, limit: 5 }), alertTest);
 app.use('/api', (_req, res) => res.status(404).json({ error: 'Not found' }));

@@ -9,7 +9,7 @@ import { holdMusic, releaseMusic, spotifyHeader, type Held, type MusicChange } f
 
 const LABEL: Record<State, string> = { idle: 'Not connected', connecting: 'Connecting…', listening: 'Listening', thinking: 'Thinking…', speaking: 'Speaking' };
 
-export default function Voice({ health, changed, practice, onEnd, onBoard, frame }: { health: Health; changed: () => void; practice?: Practice; onEnd?: (lines: Line[]) => void; onBoard?: (args: unknown) => void; frame?: () => string | null }) {
+export default function Voice({ health, changed, practice, onEnd, onBoard, frame, onOpen }: { health: Health; changed: () => void; practice?: Practice; onEnd?: (lines: Line[]) => void; onBoard?: (args: unknown) => void; frame?: () => string | null; onOpen?: (page: string) => void }) {
   const [state, setState] = useState<State>('idle');
   const [lines, setLines] = useState<Line[]>([]);
   const [error, setError] = useState('');
@@ -28,7 +28,7 @@ export default function Voice({ health, changed, practice, onEnd, onBoard, frame
     if (!s.lines.length) return;
     const lines = s.lines; s.lines = [];
     onEnd?.(lines);
-    const label = practice?.mode === 'class' ? 'Live classroom' : practice?.mode === 'sight' ? 'JARVIS Sight' : practice?.mode === 'client' ? 'Client interview' : practice?.mode === 'trial' ? 'Virtual courtroom' : practice?.mode === 'moot' ? 'Moot practice' : practice ? 'Oral practice' : 'Voice';
+    const label = practice?.mode === 'hud' ? 'Command Mode' : practice?.mode === 'class' ? 'Live classroom' : practice?.mode === 'sight' ? 'JARVIS Sight' : practice?.mode === 'client' ? 'Client interview' : practice?.mode === 'trial' ? 'Virtual courtroom' : practice?.mode === 'moot' ? 'Moot practice' : practice ? 'Oral practice' : 'Voice';
     const convo = await supabase!.from('conversations').insert({ title: `${label}, ${new Date().toLocaleString([], { dateStyle: 'medium', timeStyle: 'short' })}` }).select('id').single();
     const t = Date.now();
     const result = convo.error ? convo : await supabase!.from('messages').insert(lines.filter((l) => l.content.trim()).map((l, i) => ({ conversation_id: convo.data.id, role: l.role, content: l.content, created_at: new Date(t + i).toISOString() })));
@@ -66,7 +66,7 @@ export default function Voice({ health, changed, practice, onEnd, onBoard, frame
     let over = false;
     const s: VoiceSession = new VoiceSession({
       state: (v) => { setState(v); if (v === 'idle' && !over) { over = true; if (session.current === s) session.current = null; finish(s, change); } },
-      lines: setLines, error: setError, changed, board: onBoard, frame,
+      lines: setLines, error: setError, changed, board: onBoard, frame, open: onOpen,
       client: (c) => {
         if (c.music !== undefined) change.music = c.music;
         if (c.paused !== undefined) change.paused = c.paused;
@@ -98,11 +98,11 @@ export default function Voice({ health, changed, practice, onEnd, onBoard, frame
         <p role="status">{LABEL[state]}</p>
         <p className="muted">Microphone: {!live || state === 'connecting' ? 'off' : muted ? 'muted' : 'on'}</p>
         <div className="row center-row">
-          {!live && <button className="primary" onClick={start}><Mic size={18} />{practice ? 'Start practice' : 'Start conversation'}</button>}
+          {!live && <button className="primary" onClick={start}><Mic size={18} />{practice?.mode === 'hud' ? 'Wake JARVIS' : practice ? 'Start practice' : 'Start conversation'}</button>}
           {live && <>
             <button onClick={() => { session.current?.setMuted(!muted); setMuted(!muted); }} disabled={state === 'connecting'}>{muted ? <Mic size={18} /> : <MicOff size={18} />}{muted ? 'Unmute' : 'Mute'}</button>
             <button onClick={() => session.current?.stopSpeaking()} disabled={state !== 'speaking'}><Square size={18} />Stop speaking</button>
-            {practice && practice.mode !== 'sight' && practice.mode !== 'class' && <button onClick={() => session.current?.sendText('I rest my case. Please give me your feedback.')} disabled={state === 'connecting'}>Get feedback</button>}
+            {practice && practice.mode !== 'sight' && practice.mode !== 'class' && practice.mode !== 'hud' && <button onClick={() => session.current?.sendText('I rest my case. Please give me your feedback.')} disabled={state === 'connecting'}>Get feedback</button>}
             <button className="danger" onClick={stop}><PhoneOff size={18} />End conversation</button>
           </>}
         </div>
